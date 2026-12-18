@@ -32,8 +32,8 @@ function closeMenu() {
   <!-- Sidebar -->
   <nav class="sidebar" :class="{ open: isOpen }">
     <div class="sidebar-brand">
-      <span class="brand-icon">💪</span>
-      <span class="brand-name">FitLog</span>
+      <span class="brand-icon">🏋️</span>
+      <span class="brand-name">FitFlow</span>
     </div>
 
     <div class="nav-links">
@@ -63,6 +63,15 @@ function closeMenu() {
       >
         <span class="nav-icon">🧠</span>
         Coach
+      </RouterLink>
+      <RouterLink
+        to="/exercises"
+        class="nav-link"
+        :class="{ active: route.name === 'exercises' }"
+        @click="closeMenu"
+      >
+        <span class="nav-icon">💪</span>
+        Exercises
       </RouterLink>
       <RouterLink
         to="/flows"

@@ -11,6 +11,7 @@ import CoachView from '@/views/CoachView.vue'
 import FlowsLibraryView from '@/views/FlowsLibraryView.vue'
 import FlowDetailView from '@/views/FlowDetailView.vue'
 import FlowRunnerView from '@/views/FlowRunnerView.vue'
+import ExerciseLibraryView from '@/views/ExerciseLibraryView.vue'
 import { checkAuthStatus } from '@/composables/useAuth.js'
 
 const router = createRouter({
@@ -66,6 +67,12 @@ const router = createRouter({
       path: '/flows/:id/run',
       name: 'coach-flow-run',
       component: FlowRunnerView,
+      meta: { requiresAuth: true },
+    },
+    {
+      path: '/exercises',
+      name: 'exercises',
+      component: ExerciseLibraryView,
       meta: { requiresAuth: true },
     },
     {

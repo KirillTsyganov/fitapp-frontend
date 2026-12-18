@@ -9,7 +9,7 @@ const API_URL = import.meta.env.VITE_API_URL ?? ''
 onMounted(async () => {
   const authenticated = await checkAuthStatus()
   if (authenticated) {
-    router.replace({ name: 'pushups' })
+  router.replace({ name: 'circuit' })
   }
 })
 </script>
@@ -18,9 +18,9 @@ onMounted(async () => {
   <div class="login-page">
     <div class="login-card">
       <div class="hero">
-        <div class="hero-icon">💪</div>
-        <h1>PushLog</h1>
-        <p class="tagline">Hit your daily reps. Track your grind.</p>
+        <div class="hero-icon">🧠</div>
+        <h1>FitFlow</h1>
+        <p class="tagline">AI-powered flows. Train smart.</p>
       </div>
 
       <a :href="`${API_URL}/api/auth/google`" class="google-btn">
