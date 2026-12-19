@@ -238,11 +238,11 @@ function exit() {
         </button>
       </div>
 
-      <h1 v-if="isRunning" class="exercise-title">{{ isRest ? 'Rest' : step.exercise.name }}</h1>
       <div v-if="isRunning" class="sr-only" aria-live="polite">{{ isRest ? `Rest. Up next: ${step.upNext}` : `${step.exercise.name}. ${setLabel}. ${step.exercise.reps_or_duration}` }}</div>
       <div v-if="isRunning" class="overall-bar" role="progressbar" aria-label="Session progress" :aria-valuenow="Math.round(overallPct)" aria-valuemin="0" aria-valuemax="100">
         <div class="overall-fill" :style="{ width: overallPct + '%' }" />
       </div>
+      <h1 v-if="isRunning" class="exercise-title">{{ isRest ? 'Rest' : step.exercise.name }}</h1>
 
       <div class="visual-stage">
         <div v-if="isRunning && !isRest && poseMatch?.pose" class="animation-stage">
@@ -389,6 +389,8 @@ function exit() {
   line-clamp: 2;
   overflow: hidden;
   overflow-wrap: anywhere;
+  margin-top: 0.3rem;
+  color: var(--text);
   text-align: center;
   font-size: clamp(1rem, 3vw, 1.3rem);
   font-weight: 700;
