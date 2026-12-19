@@ -1,15 +1,33 @@
 <script setup>
 import { ref, computed, watch } from 'vue'
-import { useRoute, RouterLink } from 'vue-router'
+import { useRoute, useRouter, RouterLink } from 'vue-router'
 import { useCoach } from '@/composables/useCoach.js'
 import ExerciseRow from '@/components/ExerciseRow.vue'
 import { orderBlocks } from '@/utils/flowSteps.js'
 
 const route = useRoute()
-const { activeFlow, getFlowById } = useCoach()
+const router = useRouter()
+const { activeFlow, getFlowById, deleteFlow } = useCoach()
 
 const loading = ref(true)
 const loadError = ref('')
+const deleting = ref(false)
+const deleteError = ref('')
+
+async function confirmDelete() {
+  const flow = activeFlow.value
+  if (!flow || deleting.value || !window.confirm(`Delete “${flow.name}”? This cannot be undone.`)) return
+  deleting.value = true
+  deleteError.value = ''
+  try {
+    await deleteFlow(flow.id)
+    await router.replace({ name: 'coach-flows' })
+  } catch (error) {
+    deleteError.value = error.message || 'Could not delete flow. Please try again.'
+  } finally {
+    deleting.value = false
+  }
+}
 
 const routine = computed(() => activeFlow.value?.routine_data ?? null)
 
@@ -45,7 +63,7 @@ watch(
 <template>
   <div class="detail-page">
     <main class="detail-main">
-      <div v-if="loading" class="state-card">Loading flow...</div>
+      <div v-if="loading || deleting" class="state-card">{{ deleting ? 'Deleting flow…' : 'Loading flow...' }}</div>
 
       <div v-else-if="loadError || !activeFlow" class="state-card">
         <p>{{ loadError || 'Flow not found.' }}</p>
@@ -54,7 +72,11 @@ watch(
 
       <template v-else>
         <header class="header">
-          <h1 class="title">{{ activeFlow.name }}</h1>
+          <div class="header-row">
+            <h1 class="title">{{ activeFlow.name }}</h1>
+            <button type="button" class="btn-delete" :disabled="deleting" @click="confirmDelete">Delete</button>
+          </div>
+          <p v-if="deleteError" class="delete-error" role="alert">{{ deleteError }}</p>
           <div class="badges">
             <span class="badge">{{ activeFlow.duration_minutes }} min</span>
             <span class="badge focus">{{ activeFlow.target_focus }}</span>
@@ -121,6 +143,29 @@ watch(
   flex-direction: column;
   gap: 0.6rem;
 }
+
+.header-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.btn-delete {
+  flex-shrink: 0;
+  padding: 0.5rem 0.8rem;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg-surface);
+  color: #a52b2b;
+  font: inherit;
+  cursor: pointer;
+}
+
+.btn-delete:hover:not(:disabled) { border-color: #a52b2b; }
+.btn-delete:focus-visible { outline: 2px solid #a52b2b; outline-offset: 2px; }
+.btn-delete:disabled { opacity: 0.6; cursor: wait; }
+.delete-error { color: #a52b2b; font-size: 0.9rem; }
 
 .title {
   font-size: 1.5rem;

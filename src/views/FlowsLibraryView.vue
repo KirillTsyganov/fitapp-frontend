@@ -2,7 +2,7 @@
 import { ref, computed, onMounted } from 'vue'
 import { RouterLink } from 'vue-router'
 import { useCoach } from '@/composables/useCoach.js'
-import FlowCardPreview from '@/components/FlowCardPreview.vue'
+import FlowLibraryCard from '@/components/FlowLibraryCard.vue'
 
 const DURATION_FILTERS = [
   { label: 'All', test: () => true },
@@ -56,6 +56,7 @@ onMounted(() => {
       </div>
 
       <div v-if="savedFlows.length" class="filters">
+        <p class="hold-hint">Press and hold a flow to delete it. You can also delete it from its details.</p>
         <input v-model="query" type="search" class="search" placeholder="Search by name or focus (e.g. hamstrings)" />
         <div class="chips">
           <button
@@ -88,18 +89,14 @@ onMounted(() => {
       <p v-else-if="savedFlows.length && !filtered.length" class="empty-sub">No flows match your filters.</p>
 
       <div v-else class="grid">
-        <div v-for="flow in filtered" :key="flow.id" class="flow-item">
-          <FlowCardPreview :flow="flow" />
-          <button
-            type="button"
-            class="btn-delete"
-            :aria-label="`Delete ${flow.name}`"
-            :disabled="deletingId !== null"
-            @click="confirmDelete(flow)"
-          >
-            {{ deletingId === flow.id ? 'Deleting…' : 'Delete' }}
-          </button>
-        </div>
+        <FlowLibraryCard
+          v-for="flow in filtered"
+          :key="flow.id"
+          :flow="flow"
+          :busy="deletingId !== null"
+          :deleting="deletingId === flow.id"
+          @delete="confirmDelete"
+        />
       </div>
     </main>
   </div>
@@ -199,41 +196,9 @@ onMounted(() => {
   gap: 0.9rem;
 }
 
-.flow-item {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 0.4rem;
-}
-
-.flow-item > a {
-  flex: 1;
-}
-
-.btn-delete {
-  align-self: flex-end;
-  padding: 0.45rem 0.75rem;
-  border: 1px solid var(--border);
-  border-radius: 9px;
-  background: var(--bg-surface);
-  color: #a52b2b;
-  font: inherit;
-  font-size: 0.85rem;
-  cursor: pointer;
-}
-
-.btn-delete:hover:not(:disabled) {
-  border-color: #a52b2b;
-}
-
-.btn-delete:focus-visible {
-  outline: 2px solid #a52b2b;
-  outline-offset: 2px;
-}
-
-.btn-delete:disabled {
-  opacity: 0.6;
-  cursor: wait;
+.hold-hint {
+  color: var(--text-muted);
+  font-size: 0.82rem;
 }
 
 .skeleton {
