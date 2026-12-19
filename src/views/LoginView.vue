@@ -9,7 +9,7 @@ const API_URL = import.meta.env.VITE_API_URL ?? ''
 onMounted(async () => {
   const authenticated = await checkAuthStatus()
   if (authenticated) {
-    router.replace({ name: 'circuit' })
+    router.replace({ name: 'coach' })
   }
 })
 </script>

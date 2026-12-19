@@ -1,9 +1,6 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import LoginView from '@/views/LoginView.vue'
-import CircuitView from '@/views/CircuitView.vue'
-import ProgressView from '@/views/ProgressView.vue'
 import AuthCallbackView from '@/views/AuthCallbackView.vue'
-import SettingsView from '@/views/SettingsView.vue'
 import CoachView from '@/views/CoachView.vue'
 import FlowsLibraryView from '@/views/FlowsLibraryView.vue'
 import FlowDetailView from '@/views/FlowDetailView.vue'
@@ -24,24 +21,10 @@ const router = createRouter({
       name: 'authCallback',
       component: AuthCallbackView,
     },
-    {
-      path: '/',
-      name: 'circuit',
-      component: CircuitView,
-      meta: { requiresAuth: true },
-    },
-    {
-      path: '/progress',
-      name: 'progress',
-      component: ProgressView,
-      meta: { requiresAuth: true },
-    },
-    {
-      path: '/settings',
-      name: 'settings',
-      component: SettingsView,
-      meta: { requiresAuth: true },
-    },
+    // Retire the daily target tracker while preserving links from older versions.
+    { path: '/', redirect: '/coach' },
+    { path: '/progress', redirect: '/flows' },
+    { path: '/settings', redirect: '/coach' },
     {
       path: '/coach',
       name: 'coach',

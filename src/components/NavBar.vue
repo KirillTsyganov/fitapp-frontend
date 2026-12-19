@@ -39,24 +39,6 @@ function closeMenu() {
 
     <div class="nav-links">
       <RouterLink
-        to="/"
-        class="nav-link"
-        :class="{ active: route.name === 'circuit' }"
-        @click="closeMenu"
-      >
-        <NavIcon name="today" />
-        Today
-      </RouterLink>
-      <RouterLink
-        to="/progress"
-        class="nav-link"
-        :class="{ active: route.name === 'progress' }"
-        @click="closeMenu"
-      >
-        <NavIcon name="progress" />
-        Progress
-      </RouterLink>
-      <RouterLink
         to="/coach"
         class="nav-link"
         :class="{ active: route.name === 'coach' }"
@@ -82,15 +64,6 @@ function closeMenu() {
       >
         <NavIcon name="pose" />
         Pose Sandbox
-      </RouterLink>
-      <RouterLink
-        to="/settings"
-        class="nav-link"
-        :class="{ active: route.name === 'settings' }"
-        @click="closeMenu"
-      >
-        <NavIcon name="settings" />
-        Settings
       </RouterLink>
     </div>
 
