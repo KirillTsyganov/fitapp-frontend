@@ -36,9 +36,9 @@ const totalSeconds = computed(() => timeline.value.totalSeconds)
 const step = computed(() => steps.value[index.value] ?? null)
 const isRest = computed(() => step.value?.kind === 'rest')
 const nextWork = computed(() => steps.value.slice(index.value + 1).find((s) => s.kind === 'work') ?? null)
-const poseData = computed(() => {
+const poseMatch = computed(() => {
   const ex = step.value?.exercise
-  return ex ? getWorkoutPose(ex.name) : null
+  return ex ? getWorkoutPose(ex.animation_slug, ex.target_pattern, ex.name) : null
 })
 const overallPct = computed(() => (totalSeconds.value ? Math.min(100, (elapsed.value / totalSeconds.value) * 100) : 0))
 const isCountingDown = computed(
@@ -250,14 +250,16 @@ function exit() {
       </div>
 
       <StickmanPlayer
-        v-if="isRunning && !isRest && poseData"
+        v-if="isRunning && !isRest && poseMatch?.pose"
         class="runner-anim"
-        :pose-data="poseData"
+        :pose-data="poseMatch.pose"
         :playing="!isPaused"
         :size="140"
       />
 
-      <p v-if="isRunning && !isRest && poseData" class="next-line">Illustration only; follow the form cues.</p>
+      <p v-if="isRunning && !isRest && poseMatch" class="next-line">
+        {{ poseMatch.fallback ? 'No matching animation yet; follow the form cues.' : 'Movement illustration; follow the form cues for this variation.' }}
+      </p>
 
       <TimerRing
         :progress="ringProgress"

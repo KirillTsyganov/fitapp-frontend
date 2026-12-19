@@ -31,50 +31,51 @@ export function dereference(library, key) {
   return entry
 }
 
-// Only exact, reviewed exercise names are used for workout illustrations. A model-provided
-// slug or a broad movement pattern alone is not proof that the pose matches the exercise.
-const EXERCISE_POSES = {
-  squat: 'squat',
-  bodyweight_squat: 'squat',
-  push_up: 'horizontal_push',
-  push_ups: 'horizontal_push',
-  pushup: 'horizontal_push',
-  pushups: 'horizontal_push',
-  plank: 'plank',
-  glute_bridge: 'glute_bridge',
-  dead_bug: 'dead_bug',
-  good_morning: 'good_morning',
-}
+// Resolve both old flows (which may not have a slug) and newly generated flows.
+// A specific movement name wins over a generic or incorrect model-provided slug.
+// These movements have materially different positions from the available generic poses.
+// Do not let a broad pattern or an incorrect model slug turn them into a misleading demo.
+const UNSUPPORTED_MOVEMENTS = [
+  'bench_press', 'chest_press', 'floor_press', 'handstand', 'pike_push',
+  'side_plank', 'wall_sit', 'sit_up', 'cobra', 'warrior_two', 'warrior_2', 'thruster',
+]
 
-export function getExercisePose(library, exerciseName) {
-  const name = normalizeToken(exerciseName)
-  const slug = Object.hasOwn(EXERCISE_POSES, name) ? EXERCISE_POSES[name] : null
-  return slug ? dereference(library, slug) ?? null : null
-}
-
-export function createPoseResolver(library, rules) {
-  const lookup = (value) => dereference(library, normalizeToken(value))
-  const byRules = (...values) => {
-    const text = values.map(normalizeToken).filter(Boolean).join('_')
+export function createPoseMatchResolver(library, rules) {
+  const lookup = (value, source) => {
+    const key = normalizeToken(value)
+    const pose = dereference(library, key)
+    return pose ? { pose, slug: key, source, fallback: key === FALLBACK_SLUG } : null
+  }
+  const byRules = (value, source) => {
+    const text = normalizeToken(value)
+    if (!text) return null
     for (const rule of rules) {
       if (matchesRule(text, rule)) {
-        const pose = dereference(library, rule.slug)
-        if (pose) return pose
+        const match = lookup(rule.slug, source)
+        if (match) return match
       }
     }
     return null
   }
 
-  // The exercise name is the most specific evidence, so its keywords outrank a generic exact pattern
-  // (a "Hip Hinge" pattern must not hide a "Bridge" in the name).
-  return function getPoseData(slug, targetPattern, exerciseName) {
+  return function resolvePose(slug, targetPattern, exerciseName) {
+    const name = normalizeToken(exerciseName)
+    if (UNSUPPORTED_MOVEMENTS.some((movement) => name.includes(movement))) {
+      return lookup(FALLBACK_SLUG, 'fallback')
+    }
     return (
-      lookup(slug) ??
-      lookup(exerciseName) ??
-      byRules(exerciseName) ??
-      lookup(targetPattern) ??
-      byRules(slug, targetPattern, exerciseName) ??
-      dereference(library, FALLBACK_SLUG)
+      lookup(exerciseName, 'name') ??
+      byRules(exerciseName, 'name-rule') ??
+      lookup(slug, 'slug') ??
+      byRules(slug, 'slug-rule') ??
+      lookup(targetPattern, 'pattern') ??
+      byRules(targetPattern, 'pattern-rule') ??
+      lookup(FALLBACK_SLUG, 'fallback')
     )
   }
+}
+
+export function createPoseResolver(library, rules) {
+  const resolve = createPoseMatchResolver(library, rules)
+  return (slug, targetPattern, exerciseName) => resolve(slug, targetPattern, exerciseName)?.pose
 }

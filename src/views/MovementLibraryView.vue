@@ -6,17 +6,19 @@ import { getPoseData, poseSlugs } from '@/utils/poseLookup.js'
 const slug = ref(poseSlugs[0])
 const playing = ref(true)
 const poseData = computed(() => getPoseData(slug.value))
+const label = (value) => value.replace(/_/g, ' ').replace(/\b\w/g, (char) => char.toUpperCase())
 </script>
 
 <template>
   <div class="sandbox">
-    <h1>Pose Library Sandbox</h1>
+    <h1>Movement Library</h1>
+    <p class="description">Preview the movement animations used in your flows.</p>
 
     <div class="controls">
       <label>
-        Pose
+        Movement
         <select v-model="slug">
-          <option v-for="s in poseSlugs" :key="s" :value="s">{{ s }}</option>
+          <option v-for="s in poseSlugs" :key="s" :value="s">{{ label(s) }}</option>
         </select>
       </label>
       <label class="toggle">
@@ -37,6 +39,11 @@ const poseData = computed(() => getPoseData(slug.value))
 .sandbox {
   padding: 1.5rem;
   max-width: 420px;
+}
+.description {
+  color: var(--text-muted);
+  font-size: 0.9rem;
+  margin: 0.5rem 0 1rem;
 }
 .controls {
   display: flex;

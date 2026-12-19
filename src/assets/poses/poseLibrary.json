@@ -321,6 +321,69 @@
     ]
   },
 
+  "lunge": {
+    "tempo_seconds": 3.6,
+    "ground_y": 96,
+    "frames": [
+      {
+        "head": [48, 14], "neck": [48, 23], "pelvis": [48, 52],
+        "left_shoulder": [48, 27], "left_elbow": [44, 38], "left_wrist": [43, 49],
+        "right_shoulder": [48, 27], "right_elbow": [52, 38], "right_wrist": [53, 49],
+        "left_hip": [48, 52], "left_knee": [62, 73], "left_ankle": [70, 94], "left_foot": [76, 96],
+        "right_hip": [48, 52], "right_knee": [34, 73], "right_ankle": [27, 94], "right_foot": [33, 96]
+      },
+      {
+        "head": [48, 28], "neck": [48, 37], "pelvis": [48, 65],
+        "left_shoulder": [48, 41], "left_elbow": [44, 52], "left_wrist": [43, 63],
+        "right_shoulder": [48, 41], "right_elbow": [52, 52], "right_wrist": [53, 63],
+        "left_hip": [48, 65], "left_knee": [70, 72], "left_ankle": [70, 94], "left_foot": [76, 96],
+        "right_hip": [48, 65], "right_knee": [32, 90], "right_ankle": [27, 94], "right_foot": [33, 96]
+      }
+    ]
+  },
+
+  "cat_cow": {
+    "tempo_seconds": 4,
+    "ground_y": 96,
+    "frames": [
+      {
+        "head": [75, 64], "neck": [68, 69], "pelvis": [36, 76],
+        "left_shoulder": [66, 70], "left_elbow": [66, 82], "left_wrist": [66, 96],
+        "right_shoulder": [64, 71], "right_elbow": [64, 83], "right_wrist": [64, 96],
+        "left_hip": [36, 76], "left_knee": [34, 96], "left_ankle": [22, 96], "left_foot": [18, 96],
+        "right_hip": [38, 76], "right_knee": [36, 96], "right_ankle": [24, 96], "right_foot": [20, 96]
+      },
+      {
+        "head": [72, 81], "neck": [65, 72], "pelvis": [36, 74],
+        "left_shoulder": [64, 72], "left_elbow": [66, 83], "left_wrist": [66, 96],
+        "right_shoulder": [62, 73], "right_elbow": [64, 84], "right_wrist": [64, 96],
+        "left_hip": [36, 74], "left_knee": [34, 96], "left_ankle": [22, 96], "left_foot": [18, 96],
+        "right_hip": [38, 74], "right_knee": [36, 96], "right_ankle": [24, 96], "right_foot": [20, 96]
+      }
+    ]
+  },
+
+  "overhead_press": {
+    "tempo_seconds": 3.2,
+    "ground_y": 96,
+    "frames": [
+      {
+        "head": [50, 16], "neck": [50, 25], "pelvis": [50, 54],
+        "left_shoulder": [47, 29], "left_elbow": [40, 40], "left_wrist": [40, 27],
+        "right_shoulder": [53, 29], "right_elbow": [60, 40], "right_wrist": [60, 27],
+        "left_hip": [48, 54], "left_knee": [46, 75], "left_ankle": [46, 95], "left_foot": [41, 96],
+        "right_hip": [52, 54], "right_knee": [54, 75], "right_ankle": [54, 95], "right_foot": [59, 96]
+      },
+      {
+        "head": [50, 16], "neck": [50, 25], "pelvis": [50, 54],
+        "left_shoulder": [47, 29], "left_elbow": [43, 17], "left_wrist": [42, 4],
+        "right_shoulder": [53, 29], "right_elbow": [57, 17], "right_wrist": [58, 4],
+        "left_hip": [48, 54], "left_knee": [46, 75], "left_ankle": [46, 95], "left_foot": [41, 96],
+        "right_hip": [52, 54], "right_knee": [54, 75], "right_ankle": [54, 95], "right_foot": [59, 96]
+      }
+    ]
+  },
+
   "standing_active_hamstring_sweep": { "alias_of": "hamstring_sweep" },
   "scapular_cars": { "alias_of": "scapular_plank" },
   "bridge": { "alias_of": "glute_bridge" },

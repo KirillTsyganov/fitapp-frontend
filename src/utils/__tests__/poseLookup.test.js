@@ -3,12 +3,13 @@ import { readFileSync } from 'node:fs'
 import { describe, it } from 'node:test'
 import { SKELETON_BONES } from '../../constants/skeleton.js'
 import { POSE_RULES } from '../poseRules.js'
-import { createPoseResolver, dereference, getExercisePose, matchesRule, normalizeToken } from '../poseResolver.js'
+import { createPoseMatchResolver, createPoseResolver, dereference, matchesRule, normalizeToken } from '../poseResolver.js'
 
 const library = JSON.parse(
   readFileSync(new URL('../../assets/poses/poseLibrary.json', import.meta.url), 'utf8'),
 )
 const getPoseData = createPoseResolver(library, POSE_RULES)
+const resolvePose = createPoseMatchResolver(library, POSE_RULES)
 const keyOf = (pose) => Object.keys(library).find((k) => library[k] === pose)
 
 describe('getPoseData', () => {
@@ -20,12 +21,12 @@ describe('getPoseData', () => {
     ['Single-Leg Romanian Deadlift', [undefined, 'Hip Hinge', 'Single-Leg Romanian Deadlift'], 'hip_hinge'],
     ['Single-Leg RDL', [undefined, 'x', 'Single-Leg RDL'], 'hip_hinge'],
     ['Standard Push-Up', [undefined, 'Horizontal Push', 'Standard Push-Up'], 'horizontal_push'],
-    ['Overhead Press (vertical_push)', [undefined, 'vertical_push', 'Overhead Press'], 'neutral_standing'],
+    ['Overhead Press (vertical_push)', [undefined, 'vertical_push', 'Overhead Press'], 'overhead_press'],
     ['Wall Sit', [undefined, 'x', 'Wall Sit'], 'neutral_standing'],
     ['Sit-Up', [undefined, 'x', 'Sit-Up'], 'neutral_standing'],
     ['Opposite Arm Reach (no "sit" substring match)', [undefined, 'x', 'Opposite Arm Reach'], 'neutral_standing'],
-    ['Bulgarian Split Squat', [undefined, 'x', 'Bulgarian Split Squat'], 'squat'],
-    ['Box Breathing', [undefined, 'x', 'Box Breathing'], 'seated_long_sit'],
+    ['Bulgarian Split Squat', [undefined, 'x', 'Bulgarian Split Squat'], 'lunge'],
+    ['Box Breathing', [undefined, 'x', 'Box Breathing'], 'neutral_standing'],
     ['Dead Bug with Exhale', [undefined, 'Core Stability', 'Dead Bug with Exhale'], 'dead_bug'],
     ['Supported Single-Leg Hip Airplane Iso', [undefined, 'Hip Hinge', 'Supported Single-Leg Hip Airplane Iso'], 'hip_airplane'],
     ['Prone Swimmer Pulls', [undefined, 'Spinal Extension', 'Prone Swimmer Pulls'], 'prone_swimmer'],
@@ -36,7 +37,7 @@ describe('getPoseData', () => {
     ['alias warrior_three', ['warrior_three'], 'hip_airplane'],
     ['alias deadbug', ['deadbug'], 'dead_bug'],
     ['alias prone_pull', ['prone_pull'], 'prone_swimmer'],
-    ['All-Fours Cat Cow', [undefined, 'x', 'All-Fours Cat Cow'], 'puppy_pose'],
+    ['All-Fours Cat Cow', [undefined, 'x', 'All-Fours Cat Cow'], 'cat_cow'],
     ['empty inputs', [undefined, undefined, undefined], 'neutral_standing'],
     ['null/blank inputs', [null, '', '  '], 'neutral_standing'],
     ['prototype key', ['constructor', '__proto__', 'toString'], 'neutral_standing'],
@@ -49,13 +50,26 @@ describe('getPoseData', () => {
 })
 
 describe('workout illustrations', () => {
-  it('uses a reviewed name instead of a generic movement pattern', () => {
-    assert.equal(getExercisePose(library, 'Push-up'), library.horizontal_push)
-    assert.equal(getExercisePose(library, 'Dead Bug'), library.dead_bug)
-    assert.equal(getExercisePose(library, 'Bulgarian Split Squat'), null)
-    assert.equal(getExercisePose(library, 'Overhead Press'), null)
-    assert.equal(getExercisePose(library, 'constructor'), null)
-    assert.equal(getExercisePose(library, ''), null)
+  it('resolves old generated names and prioritizes specific movements over wrong slugs', () => {
+    assert.equal(resolvePose(null, 'horizontal_push', 'Push-up').pose, library.horizontal_push)
+    assert.equal(resolvePose('hip_hinge', 'hip_hinge', 'Walkout Hamstring Bridge Eccentric').pose, library.glute_bridge)
+    assert.equal(resolvePose('squat', 'knee_dominant', 'Reverse Lunge').pose, library.lunge)
+    assert.equal(resolvePose('puppy_pose', 'mobility', 'Cat Cow').pose, library.cat_cow)
+    assert.equal(resolvePose(null, 'vertical_push', 'Overhead Press').pose, library.overhead_press)
+  })
+  it('uses a model slug for an unknown name and labels unmatched exercises as fallback', () => {
+    assert.equal(resolvePose('plank', null, 'Mystery exercise').pose, library.plank)
+    const unknown = resolvePose('missing', 'unknown', 'Mystery exercise')
+    assert.equal(unknown.pose, library.neutral_standing)
+    assert.equal(unknown.fallback, true)
+    assert.equal(resolvePose('__proto__', null, 'constructor').fallback, true)
+    assert.equal(resolvePose(null, null, 'Dumbbell Thruster').fallback, true)
+    assert.equal(resolvePose(null, null, 'Cobra Stretch').fallback, true)
+    assert.equal(resolvePose(null, null, 'Warrior Two').fallback, true)
+    assert.equal(resolvePose(null, null, 'Kneeling Shoulder Rotation').fallback, true)
+    assert.equal(resolvePose('horizontal_push', 'horizontal_push', 'Dumbbell Bench Press').fallback, true)
+    assert.equal(resolvePose('plank', 'core_stability', 'Side Plank').fallback, true)
+    assert.equal(resolvePose('overhead_press', 'vertical_push', 'Handstand Push-Up').fallback, true)
   })
 })
 

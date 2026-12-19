@@ -4,20 +4,19 @@
 // excludeIfAny: whole-word tokens that veto the rule
 export const POSE_RULES = [
   // Supine ground
-  { slug: 'glute_bridge', keywords: ['bridge', 'thrust'] },
+  { slug: 'glute_bridge', keywords: ['bridge', 'hip_thrust'], requireWordBoundary: true },
   { slug: 'dead_bug', keywords: ['dead_bug', 'deadbug', 'anti_extension', 'hollow_body'] },
 
-  // Kneeling / quadruped
-  { slug: 'puppy_pose', keywords: ['puppy', 'child', 'all_fours', 'kneeling'] },
+  // Kneeling / quadruped: a generic kneeling position is not necessarily puppy pose.
+  { slug: 'cat_cow', keywords: ['cat_cow', 'cat_and_cow', 'catcamel', 'cat_camel'] },
+  { slug: 'puppy_pose', keywords: ['puppy', 'child_pose', 'childs_pose', 'child_s_pose'] },
 
   // Prone / planks
-  { slug: 'scapular_plank', keywords: ['scapular'] },
+  { slug: 'scapular_plank', keywords: ['scapular_plank', 'scapular_cars_in_tall_plank', 'plank_scapular'] },
   { slug: 'plank', keywords: ['plank'] },
-  { slug: 'prone_swimmer', keywords: ['swimmer', 'spinal_extension', 'cobra'] },
-  { slug: 'prone_swimmer', keywords: ['prone'], requireWordBoundary: true },
+  { slug: 'prone_swimmer', keywords: ['swimmer', 'prone_pull'] },
 
   // Seated / compression
-  { slug: 'seated_long_sit', keywords: ['straddle', 'hover', 'lift_off'] },
   {
     slug: 'seated_long_sit',
     keywords: ['long_sit', 'l_sit', 'sit', 'seated'],
@@ -26,16 +25,18 @@ export const POSE_RULES = [
   },
 
   // Upper-body push
-  { slug: 'horizontal_push', keywords: ['push'], excludeIfAny: ['vertical'] },
+  { slug: 'overhead_press', keywords: ['overhead_press', 'shoulder_press', 'military_press'] },
+  { slug: 'horizontal_push', keywords: ['push_up', 'pushup', 'horizontal_push'] },
 
   // Lower-body dynamics
-  { slug: 'hamstring_sweep', keywords: ['sweep'] },
-  { slug: 'hip_airplane', keywords: ['airplane', 'arabesque', 'warrior'] },
+  { slug: 'hamstring_sweep', keywords: ['hamstring_sweep'] },
+  { slug: 'hip_airplane', keywords: ['hip_airplane', 'single_leg_airplane', 'warrior_three', 'warrior_3'] },
   { slug: 'good_morning', keywords: ['good_morning', 'kickstand', 'b_stance'] },
   { slug: 'hip_hinge', keywords: ['hinge', 'deadlift'] },
   { slug: 'hip_hinge', keywords: ['rdl'], requireWordBoundary: true },
-  { slug: 'squat', keywords: ['squat', 'lunge', 'split'] },
+  { slug: 'lunge', keywords: ['lunge', 'split_squat'] },
+  { slug: 'squat', keywords: ['squat'] },
 
   // Down-regulation / breathwork
-  { slug: 'seated_long_sit', keywords: ['breathing', 'breath', 'down_regulation', 'downregulation', 'fold'] },
+  { slug: 'seated_long_sit', keywords: ['seated_forward_fold', 'long_sit_fold'] },
 ]

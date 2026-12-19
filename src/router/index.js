@@ -5,7 +5,7 @@ import CoachView from '@/views/CoachView.vue'
 import FlowsLibraryView from '@/views/FlowsLibraryView.vue'
 import FlowDetailView from '@/views/FlowDetailView.vue'
 import FlowRunnerView from '@/views/FlowRunnerView.vue'
-import PoseSandboxView from '@/views/PoseSandboxView.vue'
+import MovementLibraryView from '@/views/MovementLibraryView.vue'
 import { checkAuthStatus } from '@/composables/useAuth.js'
 
 const router = createRouter({
@@ -53,10 +53,11 @@ const router = createRouter({
     { path: '/sequences', redirect: '/flows' },
     { path: '/flow', redirect: '/flows' },
     { path: '/flow/:id', redirect: '/flows' },
+    { path: '/pose-sandbox', redirect: '/movement-library' },
     {
-      path: '/pose-sandbox',
-      name: 'pose-sandbox',
-      component: PoseSandboxView,
+      path: '/movement-library',
+      name: 'movement-library',
+      component: MovementLibraryView,
       meta: { requiresAuth: true },
     },
   ],

@@ -57,13 +57,13 @@ function closeMenu() {
         My Flows
       </RouterLink>
       <RouterLink
-        to="/pose-sandbox"
+        to="/movement-library"
         class="nav-link"
-        :class="{ active: route.name === 'pose-sandbox' }"
+        :class="{ active: route.name === 'movement-library' }"
         @click="closeMenu"
       >
         <NavIcon name="pose" />
-        Pose Sandbox
+        Movement Library
       </RouterLink>
     </div>
 
