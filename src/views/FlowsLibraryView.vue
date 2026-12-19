@@ -12,10 +12,25 @@ const DURATION_FILTERS = [
   { label: '45 min', test: (m) => m > 30 },
 ]
 
-const { savedFlows, flowsLoading, errorMessage, fetchSavedFlows } = useCoach()
+const { savedFlows, flowsLoading, errorMessage, fetchSavedFlows, deleteFlow } = useCoach()
 
 const query = ref('')
 const durationIdx = ref(0)
+const deletingId = ref(null)
+const deleteError = ref('')
+
+async function confirmDelete(flow) {
+  if (deletingId.value !== null || !window.confirm(`Delete “${flow.name}”? This cannot be undone.`)) return
+  deletingId.value = flow.id
+  deleteError.value = ''
+  try {
+    await deleteFlow(flow.id)
+  } catch (error) {
+    deleteError.value = error.message || 'Could not delete flow. Please try again.'
+  } finally {
+    deletingId.value = null
+  }
+}
 
 const filtered = computed(() => {
   const q = query.value.trim().toLowerCase()
@@ -55,6 +70,7 @@ onMounted(() => {
         </div>
       </div>
 
+      <div v-if="deleteError" class="error" role="alert">{{ deleteError }}</div>
       <div v-if="errorMessage && !savedFlows.length" class="error" role="alert">{{ errorMessage }}</div>
 
       <div v-if="flowsLoading && !savedFlows.length" class="grid">
@@ -72,7 +88,18 @@ onMounted(() => {
       <p v-else-if="savedFlows.length && !filtered.length" class="empty-sub">No flows match your filters.</p>
 
       <div v-else class="grid">
-        <FlowCardPreview v-for="flow in filtered" :key="flow.id" :flow="flow" />
+        <div v-for="flow in filtered" :key="flow.id" class="flow-item">
+          <FlowCardPreview :flow="flow" />
+          <button
+            type="button"
+            class="btn-delete"
+            :aria-label="`Delete ${flow.name}`"
+            :disabled="deletingId !== null"
+            @click="confirmDelete(flow)"
+          >
+            {{ deletingId === flow.id ? 'Deleting…' : 'Delete' }}
+          </button>
+        </div>
       </div>
     </main>
   </div>
@@ -170,6 +197,43 @@ onMounted(() => {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
   gap: 0.9rem;
+}
+
+.flow-item {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.4rem;
+}
+
+.flow-item > a {
+  flex: 1;
+}
+
+.btn-delete {
+  align-self: flex-end;
+  padding: 0.45rem 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--bg-surface);
+  color: #a52b2b;
+  font: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.btn-delete:hover:not(:disabled) {
+  border-color: #a52b2b;
+}
+
+.btn-delete:focus-visible {
+  outline: 2px solid #a52b2b;
+  outline-offset: 2px;
+}
+
+.btn-delete:disabled {
+  opacity: 0.6;
+  cursor: wait;
 }
 
 .skeleton {

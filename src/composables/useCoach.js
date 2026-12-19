@@ -17,6 +17,7 @@ const isGeneratingFlow = ref(false)
 const flowsLoading = ref(false)
 const errorMessage = ref(null)
 let flowsLoaded = false
+let flowsRevision = 0
 let nextMessageId = 1
 
 async function errorFrom(res, fallback) {
@@ -96,6 +97,7 @@ export function useCoach() {
       if (!res.ok) throw new Error(await errorFrom(res, 'Failed to generate flow.'))
       /** @type {FlowRecord} */
       const flow = await res.json()
+      flowsRevision++
       savedFlows.value = [flow, ...savedFlows.value.filter((f) => f.id !== flow.id)]
       activeFlow.value = flow
       return flow
@@ -111,17 +113,35 @@ export function useCoach() {
     if (flowsLoaded && !force) return savedFlows.value
     flowsLoading.value = true
     errorMessage.value = null
+    const revision = flowsRevision
     try {
       const res = await authFetch('/api/coach/flows')
       if (!res.ok) throw new Error(await errorFrom(res, 'Could not fetch saved flows.'))
-      savedFlows.value = await res.json()
-      flowsLoaded = true
+      const flows = await res.json()
+      // An older request must not restore a flow deleted while it was in flight.
+      if (revision === flowsRevision) {
+        savedFlows.value = flows
+        flowsLoaded = true
+      }
       return savedFlows.value
     } catch (err) {
       errorMessage.value = err.message || 'Could not fetch saved flows.'
       throw err
     } finally {
       flowsLoading.value = false
+    }
+  }
+
+  async function deleteFlow(id) {
+    const res = await authFetch(`/api/coach/flows/${id}`, { method: 'DELETE' })
+    if (!res.ok) throw new Error(await errorFrom(res, 'Could not delete flow.'))
+
+    const numericId = Number(id)
+    flowsRevision++
+    savedFlows.value = savedFlows.value.filter((flow) => flow.id !== numericId)
+    if (activeFlow.value?.id === numericId) activeFlow.value = null
+    for (const message of chatMessages.value) {
+      if (message.created_flow?.id === numericId) message.created_flow = null
     }
   }
 
@@ -153,6 +173,7 @@ export function useCoach() {
     sendMessage,
     generateAndSaveFlow,
     fetchSavedFlows,
+    deleteFlow,
     getFlowById,
     resetChat,
   }

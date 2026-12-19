@@ -1,6 +1,6 @@
 import { ref } from 'vue'
 
-const API_URL = import.meta.env.VITE_API_URL ?? ''
+const API_URL = import.meta.env?.VITE_API_URL ?? ''
 const TOKEN_KEY = 'pushlog_jwt'
 const user = ref(null)
 let authChecked = false
