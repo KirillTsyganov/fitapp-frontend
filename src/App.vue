@@ -1,16 +1,33 @@
 <script setup>
-import { computed } from 'vue'
-import { useRoute, RouterView } from 'vue-router'
+import { computed, onMounted, ref } from 'vue'
+import { useRoute, useRouter, RouterView } from 'vue-router'
 import NavBar from '@/components/NavBar.vue'
 import { immersiveWorkout } from '@/composables/useWorkoutPresentation.js'
 
 const route = useRoute()
+const router = useRouter()
+const navigationReady = ref(false)
+const startupError = ref(false)
+
+onMounted(() => {
+  router.isReady().then(() => { navigationReady.value = true }).catch(() => { startupError.value = true })
+})
+
+function retryStartup() {
+  window.location.reload()
+}
+
 const showShell = computed(() => !!route.meta?.requiresAuth)
 const isImmersive = computed(() => route.name === 'coach-flow-run' && immersiveWorkout.value)
 </script>
 
 <template>
-  <div v-if="showShell" class="app-shell">
+  <main v-if="!navigationReady" class="startup" aria-live="polite">
+    <span class="startup-mark" aria-hidden="true">◒</span>
+    <strong>{{ startupError ? 'Could not open Quokka' : 'Opening Quokka…' }}</strong>
+    <button v-if="startupError" class="startup-retry" @click="retryStartup">Try again</button>
+  </main>
+  <div v-else-if="showShell" class="app-shell">
     <NavBar v-if="!isImmersive" />
     <div class="app-content" :class="{ immersive: isImmersive }">
       <RouterView />
@@ -20,6 +37,28 @@ const isImmersive = computed(() => route.name === 'coach-flow-run' && immersiveW
 </template>
 
 <style>
+.startup {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  background: var(--bg);
+  color: var(--text-muted);
+}
+.startup strong { font-weight: 600; }
+.startup-mark { color: var(--accent); font-size: 2rem; line-height: 1; }
+.startup-retry {
+  padding: 0.6rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg-surface);
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+
 .app-shell {
   display: flex;
   min-height: 100vh;

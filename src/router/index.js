@@ -1,12 +1,5 @@
 import { createRouter, createWebHistory } from 'vue-router'
-import LoginView from '@/views/LoginView.vue'
-import AuthCallbackView from '@/views/AuthCallbackView.vue'
-import CoachView from '@/views/CoachView.vue'
-import FlowsLibraryView from '@/views/FlowsLibraryView.vue'
-import FlowDetailView from '@/views/FlowDetailView.vue'
-import FlowRunnerView from '@/views/FlowRunnerView.vue'
-import MovementLibraryView from '@/views/MovementLibraryView.vue'
-import { checkAuthStatus } from '@/composables/useAuth.js'
+import { checkAuthStatus, hasAuthToken } from '@/composables/useAuth.js'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -14,12 +7,12 @@ const router = createRouter({
     {
       path: '/login',
       name: 'login',
-      component: LoginView,
+      component: () => import('@/views/LoginView.vue'),
     },
     {
       path: '/auth/callback',
       name: 'authCallback',
-      component: AuthCallbackView,
+      component: () => import('@/views/AuthCallbackView.vue'),
     },
     // Retire the daily target tracker while preserving links from older versions.
     { path: '/', redirect: '/coach' },
@@ -28,25 +21,25 @@ const router = createRouter({
     {
       path: '/coach',
       name: 'coach',
-      component: CoachView,
+      component: () => import('@/views/CoachView.vue'),
       meta: { requiresAuth: true },
     },
     {
       path: '/flows',
       name: 'coach-flows',
-      component: FlowsLibraryView,
+      component: () => import('@/views/FlowsLibraryView.vue'),
       meta: { requiresAuth: true },
     },
     {
       path: '/flows/:id',
       name: 'coach-flow-detail',
-      component: FlowDetailView,
+      component: () => import('@/views/FlowDetailView.vue'),
       meta: { requiresAuth: true },
     },
     {
       path: '/flows/:id/run',
       name: 'coach-flow-run',
-      component: FlowRunnerView,
+      component: () => import('@/views/FlowRunnerView.vue'),
       meta: { requiresAuth: true },
     },
     // Legacy Timed Sequences paths, kept so old bookmarks and history entries land on My Flows.
@@ -57,7 +50,7 @@ const router = createRouter({
     {
       path: '/movement-library',
       name: 'movement-library',
-      component: MovementLibraryView,
+      component: () => import('@/views/MovementLibraryView.vue'),
       meta: { requiresAuth: true },
     },
   ],
@@ -65,6 +58,9 @@ const router = createRouter({
 
 router.beforeEach(async (to) => {
   if (to.meta.requiresAuth) {
+    // Start loading the destination while authentication is in flight, avoiding a serial waterfall.
+    const loadView = to.matched.at(-1)?.components?.default
+    if (hasAuthToken() && typeof loadView === 'function') Promise.resolve(loadView()).catch(() => {})
     const authenticated = await checkAuthStatus()
     if (!authenticated) {
       return { name: 'login' }

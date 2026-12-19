@@ -4,9 +4,16 @@ const API_URL = import.meta.env?.VITE_API_URL ?? ''
 const TOKEN_KEY = 'pushlog_jwt'
 const user = ref(null)
 let authChecked = false
+let checkedToken = null
+let authVersion = 0
+let pendingCheck = null
 
 function getToken() {
   return localStorage.getItem(TOKEN_KEY)
+}
+
+export function hasAuthToken() {
+  return !!getToken()
 }
 
 export function authFetch(path, options = {}) {
@@ -25,37 +32,72 @@ export function authFetch(path, options = {}) {
 
 export function setToken(token) {
   localStorage.setItem(TOKEN_KEY, token)
+  authVersion++
   authChecked = false
+  checkedToken = null
+  pendingCheck = null
+  user.value = null
 }
 
 export async function checkAuthStatus() {
-  if (authChecked) return !!user.value
   const token = getToken()
+  if (authChecked && token === checkedToken) return !!user.value
   if (!token) {
     user.value = null
     authChecked = true
+    checkedToken = null
     return false
   }
-  try {
-    const res = await authFetch('/api/auth/me')
-    if (res.ok) {
-      user.value = await res.json()
-    } else {
+  if (pendingCheck?.token === token) return pendingCheck.promise
+
+  const version = authVersion
+  const promise = (async () => {
+    try {
+      const res = await authFetch('/api/auth/me')
+      const currentUser = res.ok ? await res.json() : null
+      // A late response must not overwrite a newer login or logout.
+      if (version !== authVersion || getToken() !== token) return checkAuthStatus()
+      if (res.ok) {
+        user.value = currentUser
+        authChecked = true
+        checkedToken = token
+        return true
+      }
       user.value = null
-      localStorage.removeItem(TOKEN_KEY)
+      if (res.status === 401 || res.status === 403) {
+        localStorage.removeItem(TOKEN_KEY)
+        checkedToken = null
+        authChecked = true
+      } else {
+        // Network/server failures are not proof that the token is invalid.
+        checkedToken = null
+        authChecked = false
+      }
+      return false
+    } catch {
+      if (version !== authVersion || getToken() !== token) return checkAuthStatus()
+      user.value = null
+      checkedToken = null
+      authChecked = false
+      return false
     }
-  } catch {
-    user.value = null
-    return false
+  })()
+  const currentCheck = { token, promise }
+  pendingCheck = currentCheck
+  try {
+    return await promise
+  } finally {
+    if (pendingCheck === currentCheck) pendingCheck = null
   }
-  authChecked = true
-  return !!user.value
 }
 
 export function useAuth() {
   function logout() {
+    authVersion++
     user.value = null
     authChecked = false
+    checkedToken = null
+    pendingCheck = null
     localStorage.removeItem(TOKEN_KEY)
     window.location.href = '/login'
   }
