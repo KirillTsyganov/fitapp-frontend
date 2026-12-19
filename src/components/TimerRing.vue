@@ -6,11 +6,12 @@ defineProps({
   progress: { type: Number, default: 0 },
   color: { type: String, default: 'var(--accent)' },
   active: { type: Boolean, default: false },
+  size: { type: String, default: '240px' },
 })
 </script>
 
 <template>
-  <div class="ring-wrap">
+  <div class="ring-wrap" :style="{ width: size, height: size }">
     <svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" class="ring-svg">
       <circle cx="100" cy="100" :r="RADIUS" fill="none" stroke="var(--border)" stroke-width="10" />
       <circle

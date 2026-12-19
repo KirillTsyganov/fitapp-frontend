@@ -6,6 +6,7 @@ import { buildTimeline, formatClock } from '@/utils/flowSteps.js'
 import TimerRing from '@/components/TimerRing.vue'
 import StickmanPlayer from '@/components/StickmanPlayer.vue'
 import { getWorkoutPose } from '@/utils/poseLookup.js'
+import { immersiveWorkout } from '@/composables/useWorkoutPresentation.js'
 
 const TICK_MS = 200
 const COUNTDOWN_SECONDS = 3
@@ -22,6 +23,8 @@ const isRunning = ref(false)
 const isPaused = ref(false)
 const isComplete = ref(false)
 const muted = ref(false)
+
+watch(isRunning, (running) => { immersiveWorkout.value = running }, { flush: 'sync' })
 
 // One wall-clock timeline: step and time-left are derived from elapsed time, so throttled tabs catch up.
 let timerId = null
@@ -70,6 +73,7 @@ watch(
 )
 
 onUnmounted(() => {
+  immersiveWorkout.value = false
   clearTimer()
   audioCtx?.close()
 })
@@ -178,7 +182,7 @@ function exit() {
 </script>
 
 <template>
-  <div class="runner-page">
+  <div class="runner-page" :class="{ 'runner-page-active': isRunning }">
     <div v-if="!loaded" class="runner-state">
       <p class="state-msg">Loading workout...</p>
     </div>
@@ -201,22 +205,32 @@ function exit() {
       </div>
     </div>
 
-    <div v-else class="runner-content">
+    <div v-else class="runner-content" :class="{ 'runner-content-active': isRunning, 'runner-content-rest': isRest }">
       <div class="runner-header">
         <button class="btn-exit" aria-label="Exit workout" @click="exit">✕</button>
-        <div class="runner-title">
-          <span class="runner-name">
-            <template v-if="!isRunning">{{ activeFlow.name }}</template>
-            <template v-else-if="isRest">Rest</template>
-            <template v-else>{{ step.exercise.name }}</template>
-          </span>
-          <span class="runner-progress">
-            <template v-if="!isRunning">Hands-free · {{ formatClock(totalSeconds) }} total</template>
-            <template v-else-if="isRest">Up next: {{ step.upNext }}</template>
-            <template v-else>{{ setLabel }} · {{ step.exercise.reps_or_duration }}</template>
-          </span>
+        <div v-if="!isRunning" class="runner-title">
+          <span class="runner-name">{{ activeFlow.name }}</span>
+          <span class="runner-progress">Hands-free · {{ formatClock(totalSeconds) }} total</span>
         </div>
-        <button class="btn-mute" :aria-pressed="muted" :title="muted ? 'Unmute cues' : 'Mute cues'" @click="muted = !muted">
+        <details v-else class="runner-details">
+          <summary>Exercise details</summary>
+          <div class="details-panel">
+            <h2>{{ isRest ? 'Rest' : step.exercise.name }}</h2>
+            <p v-if="isRest">Up next: {{ step.upNext }}</p>
+            <template v-else>
+              <p>{{ setLabel }} · {{ step.exercise.reps_or_duration }}</p>
+              <p>{{ step.blockName }}<template v-if="step.exercise.rpe"> · RPE {{ step.exercise.rpe }}</template></p>
+              <p v-if="step.unilateral" class="cue strong">Work both sides within this interval.</p>
+              <p v-if="step.exercise.notes" class="cue">{{ step.exercise.notes }}</p>
+              <p v-if="poseMatch && !poseMatch.fallback" class="details-note">{{ poseMatch.pose.guidance || 'Movement illustration; follow the form cues for this variation.' }}</p>
+              <p v-if="nextWork">Next: {{ nextWork.exercise.name }}</p>
+              <p v-else>Last interval</p>
+            </template>
+            <p v-if="isRest && step.transitionNotes" class="cue transition">{{ step.transitionNotes }}</p>
+            <p>Session: {{ formatClock(elapsed) }} / {{ formatClock(totalSeconds) }}</p>
+          </div>
+        </details>
+        <button class="btn-mute" :aria-label="muted ? 'Unmute cues' : 'Mute cues'" :aria-pressed="muted" :title="muted ? 'Unmute cues' : 'Mute cues'" @click="muted = !muted">
           <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8M10.3 21a1.9 1.9 0 0 0 3.4 0" />
             <path v-if="muted" d="M3 3l18 18" />
@@ -224,80 +238,33 @@ function exit() {
         </button>
       </div>
 
-      <div class="overall">
-        <div class="overall-clock">
-          <span>{{ formatClock(elapsed) }}</span>
-          <span class="overall-total">/ {{ formatClock(totalSeconds) }}</span>
+      <div v-if="isRunning" class="sr-only" aria-live="polite">{{ isRest ? `Rest. Up next: ${step.upNext}` : `${step.exercise.name}. ${setLabel}. ${step.exercise.reps_or_duration}` }}</div>
+      <div v-if="isRunning" class="overall-bar" role="progressbar" aria-label="Session progress" :aria-valuenow="Math.round(overallPct)" aria-valuemin="0" aria-valuemax="100">
+        <div class="overall-fill" :style="{ width: overallPct + '%' }" />
+      </div>
+
+      <div class="visual-stage">
+        <div v-if="isRunning && !isRest && poseMatch?.pose" class="animation-stage">
+          <StickmanPlayer class="runner-anim" :pose-data="poseMatch.pose" :playing="!isPaused" size="var(--visual-size)" :aria-label="`Movement illustration for ${step.exercise.name}`" />
+          <p v-if="poseMatch.fallback" class="fallback-note">No matching animation — see exercise details.</p>
         </div>
-        <div
-          class="overall-bar"
-          role="progressbar"
-          aria-label="Session progress"
-          :aria-valuenow="Math.round(overallPct)"
-          aria-valuemin="0"
-          aria-valuemax="100"
-        >
-          <div class="overall-fill" :style="{ width: overallPct + '%' }" />
-        </div>
-      </div>
-
-      <div v-if="isRunning && !isRest" class="chips">
-        <span class="chip" :style="{ borderColor: step.meta.accent, color: step.meta.accent }">
-          {{ step.blockName }}
-        </span>
-        <span v-if="step.circuit" class="chip muted">Circuit</span>
-        <span v-if="step.exercise.rpe" class="chip muted">RPE {{ step.exercise.rpe }}</span>
-      </div>
-
-      <StickmanPlayer
-        v-if="isRunning && !isRest && poseMatch?.pose"
-        class="runner-anim"
-        :pose-data="poseMatch.pose"
-        :playing="!isPaused"
-        :size="140"
-      />
-
-      <p v-if="isRunning && !isRest && poseMatch" class="next-line">
-        {{ poseMatch.fallback ? 'No matching animation yet; follow the form cues.' : (poseMatch.pose.guidance || 'Movement illustration; follow the form cues for this variation.') }}
-      </p>
-
-      <TimerRing
-        :progress="ringProgress"
-        :color="isRest ? 'var(--timer-rest)' : 'var(--highlight)'"
-        :active="isRunning && !isPaused"
-      >
-        <template v-if="!isRunning">
-          <div class="ring-time">{{ formatClock(steps[0].seconds) }}</div>
-          <div class="ring-sub">first interval</div>
-        </template>
-        <template v-else>
-          <div :key="timeLeft" class="ring-time" :class="{ rest: isRest, pulse: isCountingDown }">
-            {{ formatClock(timeLeft) }}
-          </div>
-          <div class="ring-sub" :class="{ rest: isRest }">{{ isPaused ? 'paused' : isRest ? 'rest' : 'work' }}</div>
-        </template>
-      </TimerRing>
-
-      <p v-if="isRunning && !isRest && nextWork" class="next-line">Next: {{ nextWork.exercise.name }}</p>
-      <p v-else-if="isRunning && !isRest" class="next-line">Last interval</p>
-
-      <div v-if="isRunning && !isRest" class="cues">
-        <p v-if="step.unilateral" class="cue strong">Work both sides within this interval.</p>
-        <p v-if="step.exercise.notes" class="cue">{{ step.exercise.notes }}</p>
-      </div>
-
-      <div v-if="isRunning && isRest && step.transitionNotes" class="cues">
-        <p class="cue transition">{{ step.transitionNotes }}</p>
+        <TimerRing :progress="ringProgress" :color="isRest ? 'var(--timer-rest)' : 'var(--highlight)'" :active="isRunning && !isPaused" :size="isRunning ? 'var(--visual-size)' : '240px'">
+          <template v-if="!isRunning">
+            <div class="ring-time">{{ formatClock(steps[0].seconds) }}</div>
+            <div class="ring-sub">first interval</div>
+          </template>
+          <template v-else>
+            <div :key="timeLeft" class="ring-time" :class="{ rest: isRest, pulse: isCountingDown }">{{ formatClock(timeLeft) }}</div>
+            <div class="ring-sub" :class="{ rest: isRest }">{{ isPaused ? 'paused' : isRest ? 'rest' : 'work' }}</div>
+          </template>
+        </TimerRing>
       </div>
 
       <div class="controls">
         <button v-if="!isRunning" class="btn-primary" @click="start">Begin Workout</button>
         <template v-else>
-          <button class="btn-primary" @click="isPaused ? resume() : pause()">
-            {{ isPaused ? 'Resume' : 'Pause' }}
-          </button>
+          <button class="btn-primary" @click="isPaused ? resume() : pause()">{{ isPaused ? 'Resume' : 'Pause' }}</button>
           <button class="btn-secondary" :disabled="isPaused" @click="skip">Skip</button>
-          <button class="btn-ghost" @click="exit">End</button>
         </template>
       </div>
     </div>
@@ -313,6 +280,14 @@ function exit() {
   justify-content: center;
   padding: 1.5rem 1rem;
   background: var(--bg);
+}
+
+.runner-page-active {
+  height: 100dvh;
+  min-height: 0;
+  justify-content: flex-start;
+  padding: max(0.5rem, env(safe-area-inset-top)) max(0.75rem, env(safe-area-inset-right)) max(0.5rem, env(safe-area-inset-bottom)) max(0.75rem, env(safe-area-inset-left));
+  overflow-y: auto;
 }
 
 .runner-state {
@@ -342,6 +317,18 @@ function exit() {
   flex-direction: column;
   align-items: center;
   gap: 1.1rem;
+}
+
+.runner-content-active {
+  --visual-size: min(78vw, max(110px, calc((100dvh - 220px) / 2)), 380px);
+  max-width: none;
+  height: 100%;
+  min-height: 360px;
+  gap: 0.4rem;
+}
+
+.runner-content-rest {
+  --visual-size: min(80vw, 55dvh, 480px);
 }
 
 .runner-header {
@@ -392,27 +379,53 @@ function exit() {
   color: var(--text-muted);
 }
 
-.overall {
-  width: 100%;
+.runner-details {
+  flex: 1;
+  min-width: 0;
+  position: relative;
+  text-align: center;
+}
+
+.runner-details summary {
+  display: inline-block;
+  padding: 0.4rem 0.8rem;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--bg-surface);
+  color: var(--text-muted);
+  cursor: pointer;
+  font-size: 0.85rem;
+  list-style: none;
+}
+
+.runner-details summary::-webkit-details-marker { display: none; }
+.runner-details summary::after { content: ' ▾'; }
+.runner-details[open] summary::after { content: ' ▴'; }
+.runner-details summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.details-panel {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + 0.5rem);
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(90vw, 420px);
+  max-height: min(65dvh, 500px);
+  overflow-y: auto;
   display: flex;
   flex-direction: column;
-  gap: 0.4rem;
+  gap: 0.6rem;
+  padding: 1rem;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--bg-surface);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.18);
+  text-align: left;
+  font-size: 0.9rem;
 }
 
-.overall-clock {
-  display: flex;
-  align-items: baseline;
-  gap: 0.35rem;
-  font-size: 1.05rem;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-}
-
-.overall-total {
-  font-size: 0.85rem;
-  font-weight: 500;
-  color: var(--text-muted);
-}
+.details-panel h2 { font-size: 1.05rem; font-weight: 700; }
+.details-note { color: var(--text-muted); }
 
 .overall-bar {
   width: 100%;
@@ -427,28 +440,47 @@ function exit() {
   background: var(--accent);
 }
 
-.chips {
+.visual-stage {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
   display: flex;
-  gap: 0.4rem;
-  flex-wrap: wrap;
+  flex-direction: column;
+  align-items: center;
   justify-content: center;
+  gap: 0.25rem;
 }
 
-.runner-anim {
-  align-self: center;
+.animation-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
 }
 
-.chip {
-  padding: 0.15rem 0.65rem;
-  border: 1px solid var(--accent);
-  border-radius: 20px;
-  font-size: 0.75rem;
-  font-weight: 600;
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
-.chip.muted {
-  border-color: var(--border);
+.fallback-note {
+  max-width: min(90vw, 360px);
   color: var(--text-muted);
+  text-align: center;
+  font-size: 0.78rem;
+  line-height: 1.25;
+}
+
+@media (min-width: 600px) and (min-aspect-ratio: 6/5) {
+  .runner-content-active {
+    --visual-size: min(40vw, max(110px, calc(100dvh - 180px)), 460px);
+  }
+  .runner-content-rest { --visual-size: min(70vw, 65dvh, 480px); }
+  .visual-stage { flex-direction: row; gap: min(4vw, 3rem); }
 }
 
 .ring-time {
@@ -459,9 +491,12 @@ function exit() {
   line-height: 1;
 }
 
+.runner-content-active .ring-time {
+  font-size: clamp(3rem, calc(var(--visual-size) * 0.23), 6.5rem);
+}
+
 .ring-time.rest {
   color: var(--timer-rest);
-  font-size: 3rem;
 }
 
 /* Re-triggers every second because the element is keyed on timeLeft. */
@@ -483,18 +518,6 @@ function exit() {
 }
 
 .ring-sub.rest { color: var(--timer-rest); }
-
-.next-line {
-  font-size: 0.85rem;
-  color: var(--text-muted);
-}
-
-.cues {
-  width: 100%;
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-}
 
 .cue {
   font-size: 0.87rem;
