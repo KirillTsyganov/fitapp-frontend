@@ -2,24 +2,16 @@
 import { computed, onMounted, ref } from 'vue'
 import { authFetch } from '@/composables/useAuth.js'
 import { useSessions } from '@/composables/useSessions.js'
-import { getExercise } from '@/utils/exerciseRegistry.js'
-import ExerciseCard from '@/components/ExerciseCard.vue'
 
 const { updateSessionInCache, removeSessionFromCache } = useSessions()
 
-// Default circuit exercises - these match the backend default circuit
-const DEFAULT_CIRCUIT_EXERCISES = [
-  { exercise: 'pushups', reps: 20 },
-  { exercise: 'lunges', reps: 20 },
-]
+// Circuit exercise names (order mirrors backend CIRCUIT)
+const EXERCISE_NAMES = ['Pushups', 'Lunges']
 
 // Reactive reps value — updated from session data or settings
 const repsPerExercise = ref(20)
 const circuitExercises = computed(() =>
-  DEFAULT_CIRCUIT_EXERCISES.map(ex => ({ 
-    exercise: ex.exercise, 
-    reps: repsPerExercise.value 
-  }))
+  EXERCISE_NAMES.map(name => ({ exercise: name, reps: repsPerExercise.value }))
 )
 
 function getLocalDateString(date = new Date()) {
@@ -310,16 +302,11 @@ onMounted(loadTodaySession)
         <div class="tracker-header">
           <div class="session-chip">Circuit for {{ sessionDateLabel }}</div>
           <div class="round-def">
-            <div class="exercises-row">
-              <ExerciseCard
-                v-for="ex in circuitExercises"
-                :key="ex.exercise"
-                :exercise-name="ex.exercise"
-                :reps="ex.reps"
-                variant="inline"
-              />
-            </div>
-            <span class="round-def-label">per round</span>
+            <template v-for="(ex, i) in circuitExercises" :key="ex.exercise">
+              <span v-if="i > 0" class="round-def-sep">+</span>
+              <span class="round-def-ex">{{ ex.reps }} {{ ex.exercise }}</span>
+            </template>
+            <span class="round-def-label">· per round</span>
           </div>
         </div>
 
@@ -726,27 +713,26 @@ onMounted(loadTodaySession)
 /* Round definition row (in tracker header) */
 .round-def {
   display: flex;
-  flex-direction: column;
   align-items: center;
-  gap: 0.75rem;
+  gap: 0.35rem;
   font-size: 0.82rem;
   flex-wrap: wrap;
   justify-content: center;
 }
 
-.exercises-row {
-  display: flex;
-  gap: 0.5rem;
-  flex-wrap: wrap;
-  justify-content: center;
-  align-items: stretch;
-  width: 100%;
+.round-def-ex {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.round-def-sep {
+  color: var(--text-muted);
+  font-weight: 500;
 }
 
 .round-def-label {
   color: var(--text-muted);
   font-weight: 400;
-  font-size: 0.85rem;
 }
 
 /* Complete banner */
