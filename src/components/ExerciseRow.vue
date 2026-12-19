@@ -9,6 +9,7 @@ const pinnedId = ref(null)
 import { computed, nextTick, onBeforeUnmount, reactive, useId, watch } from 'vue'
 import StickmanPlayer from '@/components/StickmanPlayer.vue'
 import { getWorkoutPose } from '@/utils/poseLookup.js'
+import { copyText } from '@/utils/copyText.js'
 
 const HOVER_DELAY_MS = 120
 const HOVER_CLOSE_DELAY_MS = 80
@@ -24,8 +25,24 @@ const popId = useId()
 const rootEl = ref(null)
 const popEl = ref(null)
 const hovering = ref(false)
+const copyStatus = ref('')
 const pos = reactive({ top: 0, left: 0, width: POPOVER_WIDTH, placement: 'below' })
 let hoverTimer = null
+let copyTimer = null
+let mounted = true
+
+async function copyName() {
+  clearTimeout(copyTimer)
+  try {
+    await copyText(props.exercise.name)
+    if (!mounted) return
+    copyStatus.value = 'Copied'
+  } catch {
+    if (!mounted) return
+    copyStatus.value = 'Could not copy'
+  }
+  copyTimer = setTimeout(() => { copyStatus.value = '' }, 2500)
+}
 
 const modalityClass = computed(() => `modality-${props.exercise.modality}`)
 const pinned = computed(() => pinnedId.value === popId)
@@ -98,6 +115,8 @@ watch(open, async (isOpen) => {
 })
 
 onBeforeUnmount(() => {
+  mounted = false
+  clearTimeout(copyTimer)
   clearTimeout(hoverTimer)
   listen(false)
   if (pinned.value) pinnedId.value = null
@@ -117,6 +136,14 @@ onBeforeUnmount(() => {
     <div class="row-main">
       <div class="row-title">
         <span class="ex-name">{{ exercise.name }}</span>
+        <button type="button" class="copy-btn" :aria-label="`Copy exercise name: ${exercise.name}`" @click.stop="copyName">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="8" y="8" width="11" height="11" rx="2" />
+            <path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" />
+          </svg>
+          Copy
+        </button>
+        <span class="copy-status" role="status">{{ copyStatus }}</span>
         <span class="tag" :class="modalityClass">{{ exercise.modality }}</span>
         <span v-if="exercise.rpe" class="badge">RPE {{ exercise.rpe }}</span>
       </div>
@@ -224,6 +251,27 @@ onBeforeUnmount(() => {
   font-size: 0.98rem;
   color: var(--text);
 }
+
+.copy-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-height: 36px;
+  padding: 0.3rem 0.55rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg-surface);
+  color: var(--accent-strong);
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.copy-btn:hover { border-color: var(--accent); }
+.copy-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.copy-status { color: var(--text-muted); font-size: 0.78rem; }
+.copy-status:empty { display: none; }
 
 .dose {
   font-size: 0.88rem;
