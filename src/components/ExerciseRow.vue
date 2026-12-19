@@ -8,7 +8,7 @@ const pinnedId = ref(null)
 <script setup>
 import { computed, nextTick, onBeforeUnmount, reactive, useId, watch } from 'vue'
 import StickmanPlayer from '@/components/StickmanPlayer.vue'
-import { getPoseData } from '@/utils/poseLookup.js'
+import { getWorkoutPose } from '@/utils/poseLookup.js'
 
 const HOVER_DELAY_MS = 120
 const HOVER_CLOSE_DELAY_MS = 80
@@ -31,9 +31,7 @@ const modalityClass = computed(() => `modality-${props.exercise.modality}`)
 const pinned = computed(() => pinnedId.value === popId)
 const open = computed(() => hovering.value || pinned.value)
 const pattern = computed(() => (props.exercise.target_pattern ?? '').replace(/_/g, ' '))
-const poseData = computed(() =>
-  getPoseData(props.exercise.animation_slug, props.exercise.target_pattern, props.exercise.name),
-)
+const poseData = computed(() => getWorkoutPose(props.exercise.name))
 
 function onEnter(e) {
   if (e.pointerType !== 'mouse') return
@@ -154,9 +152,11 @@ onBeforeUnmount(() => {
             <span v-if="exercise.rpe" class="badge">RPE {{ exercise.rpe }}</span>
           </div>
 
-          <div class="preview-anim">
+          <div v-if="poseData" class="preview-anim">
             <StickmanPlayer :pose-data="poseData" :size="120" />
+            <small>Illustrative movement only; follow the form cues.</small>
           </div>
+          <p v-else class="preview-meta">No illustration available for this exercise. Follow the form cues below.</p>
 
           <div class="preview-meta">
             <span class="dose">{{ exercise.sets }} × {{ exercise.reps_or_duration }}</span>

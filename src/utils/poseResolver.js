@@ -31,6 +31,27 @@ export function dereference(library, key) {
   return entry
 }
 
+// Only exact, reviewed exercise names are used for workout illustrations. A model-provided
+// slug or a broad movement pattern alone is not proof that the pose matches the exercise.
+const EXERCISE_POSES = {
+  squat: 'squat',
+  bodyweight_squat: 'squat',
+  push_up: 'horizontal_push',
+  push_ups: 'horizontal_push',
+  pushup: 'horizontal_push',
+  pushups: 'horizontal_push',
+  plank: 'plank',
+  glute_bridge: 'glute_bridge',
+  dead_bug: 'dead_bug',
+  good_morning: 'good_morning',
+}
+
+export function getExercisePose(library, exerciseName) {
+  const name = normalizeToken(exerciseName)
+  const slug = Object.hasOwn(EXERCISE_POSES, name) ? EXERCISE_POSES[name] : null
+  return slug ? dereference(library, slug) ?? null : null
+}
+
 export function createPoseResolver(library, rules) {
   const lookup = (value) => dereference(library, normalizeToken(value))
   const byRules = (...values) => {

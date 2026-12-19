@@ -36,6 +36,13 @@ async function postJson(path, payload) {
   })
 }
 
+function recentHistory(messages) {
+  return messages
+    .filter((msg) => typeof msg.content === 'string' && msg.content.trim())
+    .slice(-12)
+    .map((msg) => ({ role: msg.role === 'coach' ? 'assistant' : 'user', content: msg.content.slice(0, 2000) }))
+}
+
 export function useCoach() {
   async function sendMessage(
     userMessage,
@@ -43,10 +50,11 @@ export function useCoach() {
   ) {
     isLoading.value = true
     errorMessage.value = null
+    const history = recentHistory(chatMessages.value)
     chatMessages.value.push({ id: nextMessageId++, role: 'user', content: userMessage })
 
     try {
-      const payload = { message: userMessage }
+      const payload = { message: userMessage, history }
       if (durationMinutes) payload.target_duration_minutes = durationMinutes
       if (structurePreference) payload.structure_preference = structurePreference
       if (contextOverrides) payload.context_overrides = contextOverrides
@@ -84,7 +92,7 @@ export function useCoach() {
     errorMessage.value = null
 
     try {
-      const res = await postJson('/api/coach/flow', payload)
+      const res = await postJson('/api/coach/flow', { ...payload, history: recentHistory(chatMessages.value) })
       if (!res.ok) throw new Error(await errorFrom(res, 'Failed to generate flow.'))
       /** @type {FlowRecord} */
       const flow = await res.json()

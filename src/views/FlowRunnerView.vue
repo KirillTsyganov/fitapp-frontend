@@ -5,7 +5,7 @@ import { useCoach } from '@/composables/useCoach.js'
 import { buildTimeline, formatClock } from '@/utils/flowSteps.js'
 import TimerRing from '@/components/TimerRing.vue'
 import StickmanPlayer from '@/components/StickmanPlayer.vue'
-import { getPoseData } from '@/utils/poseLookup.js'
+import { getWorkoutPose } from '@/utils/poseLookup.js'
 
 const TICK_MS = 200
 const COUNTDOWN_SECONDS = 3
@@ -38,7 +38,7 @@ const isRest = computed(() => step.value?.kind === 'rest')
 const nextWork = computed(() => steps.value.slice(index.value + 1).find((s) => s.kind === 'work') ?? null)
 const poseData = computed(() => {
   const ex = step.value?.exercise
-  return ex ? getPoseData(ex.animation_slug, ex.target_pattern, ex.name) : null
+  return ex ? getWorkoutPose(ex.name) : null
 })
 const overallPct = computed(() => (totalSeconds.value ? Math.min(100, (elapsed.value / totalSeconds.value) * 100) : 0))
 const isCountingDown = computed(
@@ -256,6 +256,8 @@ function exit() {
         :playing="!isPaused"
         :size="140"
       />
+
+      <p v-if="isRunning && !isRest && poseData" class="next-line">Illustration only; follow the form cues.</p>
 
       <TimerRing
         :progress="ringProgress"

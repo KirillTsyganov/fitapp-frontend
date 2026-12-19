@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 import { describe, it } from 'node:test'
 import { SKELETON_BONES } from '../../constants/skeleton.js'
 import { POSE_RULES } from '../poseRules.js'
-import { createPoseResolver, dereference, matchesRule, normalizeToken } from '../poseResolver.js'
+import { createPoseResolver, dereference, getExercisePose, matchesRule, normalizeToken } from '../poseResolver.js'
 
 const library = JSON.parse(
   readFileSync(new URL('../../assets/poses/poseLibrary.json', import.meta.url), 'utf8'),
@@ -46,6 +46,17 @@ describe('getPoseData', () => {
   for (const [label, args, expected] of cases) {
     it(`${label} -> ${expected}`, () => assert.equal(keyOf(getPoseData(...args)), expected))
   }
+})
+
+describe('workout illustrations', () => {
+  it('uses a reviewed name instead of a generic movement pattern', () => {
+    assert.equal(getExercisePose(library, 'Push-up'), library.horizontal_push)
+    assert.equal(getExercisePose(library, 'Dead Bug'), library.dead_bug)
+    assert.equal(getExercisePose(library, 'Bulgarian Split Squat'), null)
+    assert.equal(getExercisePose(library, 'Overhead Press'), null)
+    assert.equal(getExercisePose(library, 'constructor'), null)
+    assert.equal(getExercisePose(library, ''), null)
+  })
 })
 
 describe('helpers', () => {
