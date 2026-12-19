@@ -45,6 +45,11 @@ export interface FlowRecord {
   target_focus: string
   duration_minutes: number
   routine_data: CoachWorkoutResponse
+  customization?: {
+    blocks: string[][]
+    edits: Record<string, { sets?: number; allocated_seconds?: number; reps_or_duration?: string }>
+  } | null
+  customization_version?: number
   created_at: string
 }
 

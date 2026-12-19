@@ -1,6 +1,7 @@
 <script setup>
 import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
+import { flowDisplayMinutes } from '@/utils/flowCustomization.js'
 
 const props = defineProps({
   flow: { type: Object, required: true },
@@ -18,7 +19,7 @@ const isInline = computed(() => props.variant === 'inline')
   <RouterLink :to="`/flows/${flow.id}`" class="flow-card" :class="{ inline: isInline }">
     <div class="card-top">
       <span class="flow-name">{{ flow.name }}</span>
-      <span class="badge">{{ flow.duration_minutes }} min</span>
+      <span class="badge">{{ flowDisplayMinutes(flow) }} min</span>
     </div>
     <div class="focus">{{ flow.target_focus }}</div>
     <p v-if="!isInline && flow.routine_data?.workout_summary" class="summary">

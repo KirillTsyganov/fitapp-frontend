@@ -10,6 +10,7 @@ import { computed, nextTick, onBeforeUnmount, reactive, useId, watch } from 'vue
 import StickmanPlayer from '@/components/StickmanPlayer.vue'
 import { getWorkoutPose } from '@/utils/poseLookup.js'
 import { copyText } from '@/utils/copyText.js'
+import { workSecondsFor } from '@/utils/flowSteps.js'
 
 const HOVER_DELAY_MS = 120
 const HOVER_CLOSE_DELAY_MS = 80
@@ -19,6 +20,10 @@ const MARGIN = 8
 
 const props = defineProps({
   exercise: { type: Object, required: true },
+  blockName: { type: String, default: '' },
+  blockStructure: { type: String, default: null },
+  originalPosition: { type: Number, default: null },
+  currentPosition: { type: Number, default: null },
 })
 
 const popId = useId()
@@ -96,7 +101,7 @@ function place() {
 }
 
 function onDocPointerDown(e) {
-  if (pinned.value && !rootEl.value?.contains(e.target)) pinnedId.value = null
+  if (pinned.value && !rootEl.value?.contains(e.target) && !popEl.value?.contains(e.target)) pinnedId.value = null
 }
 
 function listen(active) {
@@ -109,6 +114,13 @@ function listen(active) {
 watch(open, async (isOpen) => {
   listen(isOpen)
   if (isOpen) {
+    await nextTick()
+    place()
+  }
+})
+
+watch(() => [props.currentPosition, props.blockName], async () => {
+  if (open.value) {
     await nextTick()
     place()
   }
@@ -163,6 +175,10 @@ onBeforeUnmount(() => {
       </svg>
     </button>
 
+    <div v-if="$slots.actions" class="row-actions" @click.stop>
+      <slot name="actions" />
+    </div>
+
     <Teleport to="body">
       <Transition name="preview">
         <div
@@ -170,7 +186,9 @@ onBeforeUnmount(() => {
           :id="popId"
           ref="popEl"
           class="preview"
-          :class="pos.placement"
+          :class="[pos.placement, { pinned }]"
+          :tabindex="pinned ? 0 : undefined"
+          @keydown.esc="close"
           role="region"
           :aria-label="`${exercise.name} details`"
           :style="{ top: pos.top + 'px', left: pos.left + 'px', width: pos.width + 'px' }"
@@ -193,6 +211,16 @@ onBeforeUnmount(() => {
           </div>
 
           <dl class="preview-sections">
+            <div v-if="blockName" class="section">
+              <dt>Flow section</dt>
+              <dd>{{ blockName }}<template v-if="blockStructure === 'circuit'"> · Circuit</template></dd>
+            </div>
+            <div v-if="exercise.original" class="section">
+              <dt>Coach's original suggestion</dt>
+              <dd>{{ exercise.original.sets }} × {{ exercise.original.reps_or_duration }} · {{ workSecondsFor(exercise.original) }}s per set</dd>
+              <dd>Original position: {{ originalPosition }}<template v-if="currentPosition !== originalPosition"> · now {{ currentPosition }}</template></dd>
+              <dd v-if="exercise.originalBlockName !== blockName">Originally in {{ exercise.originalBlockName }}</dd>
+            </div>
             <div v-if="pattern" class="section">
               <dt>Movement pattern</dt>
               <dd class="pattern">{{ pattern }}</dd>
@@ -215,6 +243,7 @@ onBeforeUnmount(() => {
 <style scoped>
 .exercise-row {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.75rem;
   padding: 0.85rem 1rem;
@@ -303,6 +332,13 @@ onBeforeUnmount(() => {
   color: var(--text-muted);
 }
 
+.row-actions {
+  flex-basis: 100%;
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.4rem;
+}
+
 .info-btn {
   flex-shrink: 0;
   display: flex;
@@ -340,9 +376,13 @@ onBeforeUnmount(() => {
   border: 1px solid var(--accent);
   border-radius: 14px;
   box-shadow: 0 10px 30px rgba(28, 31, 29, 0.14);
-  /* Hover opens it, so it must never take the pointer away from the row. */
+  max-height: calc(100dvh - 16px);
+  overflow-y: auto;
+  /* Hover previews must not steal the pointer; pinned previews can be scrolled. */
   pointer-events: none;
 }
+
+.preview.pinned { pointer-events: auto; }
 
 .preview-head,
 .preview-meta {

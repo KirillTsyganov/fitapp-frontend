@@ -3,6 +3,7 @@ import { ref, computed, onMounted } from 'vue'
 import { RouterLink } from 'vue-router'
 import { useCoach } from '@/composables/useCoach.js'
 import FlowLibraryCard from '@/components/FlowLibraryCard.vue'
+import { flowDisplayMinutes } from '@/utils/flowCustomization.js'
 
 const DURATION_FILTERS = [
   { label: 'All', test: () => true },
@@ -37,7 +38,7 @@ const filtered = computed(() => {
   const test = DURATION_FILTERS[durationIdx.value].test
   return savedFlows.value.filter(
     (f) =>
-      test(f.duration_minutes) &&
+      test(flowDisplayMinutes(f)) &&
       (!q || f.name.toLowerCase().includes(q) || f.target_focus.toLowerCase().includes(q)),
   )
 })

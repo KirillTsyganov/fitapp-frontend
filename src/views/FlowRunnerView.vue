@@ -2,7 +2,8 @@
 import { ref, computed, watch, onUnmounted } from 'vue'
 import { useRoute, useRouter, RouterLink } from 'vue-router'
 import { useCoach } from '@/composables/useCoach.js'
-import { buildTimeline, formatClock } from '@/utils/flowSteps.js'
+import { buildTimeline, formatClock, orderBlocks } from '@/utils/flowSteps.js'
+import { effectiveRoutine } from '@/utils/flowCustomization.js'
 import TimerRing from '@/components/TimerRing.vue'
 import StickmanPlayer from '@/components/StickmanPlayer.vue'
 import { getWorkoutPose } from '@/utils/poseLookup.js'
@@ -33,7 +34,9 @@ let pausedAt = 0
 let audioCtx = null
 
 const flowId = computed(() => route.params.id)
-const timeline = computed(() => buildTimeline(activeFlow.value?.routine_data?.blocks))
+const routine = computed(() => effectiveRoutine(activeFlow.value))
+const timeline = computed(() => buildTimeline(routine.value?.blocks))
+const overview = computed(() => orderBlocks(routine.value?.blocks).flatMap((block) => block.exercises))
 const steps = computed(() => timeline.value.steps)
 const totalSeconds = computed(() => timeline.value.totalSeconds)
 const step = computed(() => steps.value[index.value] ?? null)
@@ -209,7 +212,7 @@ function exit() {
       <div class="runner-header">
         <button class="btn-exit" aria-label="Exit workout" @click="exit">✕</button>
         <div v-if="!isRunning" class="runner-title">
-          <span class="runner-name">{{ activeFlow.name }}</span>
+          <h1 class="runner-name">{{ activeFlow.name }}</h1>
           <span class="runner-progress">Hands-free · {{ formatClock(totalSeconds) }} total</span>
         </div>
         <details v-else class="runner-details">
@@ -251,8 +254,8 @@ function exit() {
         </div>
         <TimerRing :progress="ringProgress" :color="isRest ? 'var(--timer-rest)' : 'var(--highlight)'" :active="isRunning && !isPaused" :size="isRunning ? 'var(--visual-size)' : '240px'">
           <template v-if="!isRunning">
-            <div class="ring-time">{{ formatClock(steps[0].seconds) }}</div>
-            <div class="ring-sub">first interval</div>
+            <div class="ring-time">{{ formatClock(totalSeconds) }}</div>
+            <div class="ring-sub">total time</div>
           </template>
           <template v-else>
             <div :key="timeLeft" class="ring-time" :class="{ rest: isRest, pulse: isCountingDown }">{{ formatClock(timeLeft) }}</div>
@@ -268,6 +271,15 @@ function exit() {
           <button class="btn-secondary" :disabled="isPaused" @click="skip">Skip</button>
         </template>
       </div>
+      <section v-if="!isRunning && overview.length" class="overview" aria-label="Exercises in this flow">
+        <h2>Exercises</h2>
+        <ol>
+          <li v-for="exercise in overview" :key="exercise.sourceId">
+            <span>{{ exercise.name }}</span>
+            <span class="overview-dose">{{ exercise.sets }} × {{ exercise.reps_or_duration }}</span>
+          </li>
+        </ol>
+      </section>
     </div>
   </div>
 </template>
@@ -331,6 +343,22 @@ function exit() {
 .runner-content-rest {
   --visual-size: min(80vw, 55dvh, 480px);
 }
+
+.overview { width: 100%; }
+.overview h2 { font-size: 0.9rem; font-weight: 700; margin-bottom: 0.4rem; }
+.overview ol { list-style: none; display: flex; flex-direction: column; gap: 0.4rem; padding: 0; }
+.overview li {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.55rem 0.7rem;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg-surface);
+  font-size: 0.85rem;
+}
+.overview-dose { flex-shrink: 0; color: var(--text-muted); font-size: 0.78rem; }
 
 .runner-header {
   width: 100%;

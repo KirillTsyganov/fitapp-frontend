@@ -132,6 +132,23 @@ export function useCoach() {
     }
   }
 
+  async function updateFlowCustomization(id, draft, version) {
+    const res = await authFetch(`/api/coach/flows/${id}/customization`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ...draft, version }),
+    })
+    if (!res.ok) throw new Error(await errorFrom(res, 'Could not save your changes.'))
+    const flow = await res.json()
+    flowsRevision++
+    savedFlows.value = savedFlows.value.map((item) => item.id === flow.id ? flow : item)
+    if (activeFlow.value?.id === flow.id) activeFlow.value = flow
+    for (const message of chatMessages.value) {
+      if (message.created_flow?.id === flow.id) message.created_flow = flow
+    }
+    return flow
+  }
+
   async function deleteFlow(id) {
     const res = await authFetch(`/api/coach/flows/${id}`, { method: 'DELETE' })
     if (!res.ok) throw new Error(await errorFrom(res, 'Could not delete flow.'))
@@ -173,6 +190,7 @@ export function useCoach() {
     sendMessage,
     generateAndSaveFlow,
     fetchSavedFlows,
+    updateFlowCustomization,
     deleteFlow,
     getFlowById,
     resetChat,
