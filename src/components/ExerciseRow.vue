@@ -156,7 +156,7 @@ onBeforeUnmount(() => {
 
           <div v-if="poseMatch?.pose" class="preview-anim">
             <StickmanPlayer :pose-data="poseMatch.pose" :size="120" />
-            <small>{{ poseMatch.fallback ? 'No matching animation yet; follow the form cues.' : 'Movement illustration; follow the form cues for this variation.' }}</small>
+            <small>{{ poseMatch.fallback ? 'No matching animation yet; follow the form cues.' : (poseMatch.pose.guidance || 'Movement illustration; follow the form cues for this variation.') }}</small>
           </div>
 
           <div class="preview-meta">

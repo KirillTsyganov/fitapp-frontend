@@ -1,12 +1,20 @@
 // Evaluated top to bottom; the first match wins, so order encodes specificity (floor planes before upper-body patterns).
 // slug: target key in poseLibrary.json
 // keywords: normalized snake_case tokens; substring match unless requireWordBoundary
-// excludeIfAny: whole-word tokens that veto the rule
+// requireAllOf: each group needs a whole-word match; excludeIfAny: whole-word vetoes
 export const POSE_RULES = [
   // Supine ground
   { slug: 'glute_bridge', keywords: ['bridge', 'hip_thrust'], requireWordBoundary: true },
   { slug: 'dead_bug', keywords: ['dead_bug', 'deadbug', 'anti_extension', 'hollow_body'] },
 
+  // Require the position, joint and motion so a shoulder CAR or standing hip CAR does not match.
+  {
+    slug: 'quadruped_hip_car', keywords: ['hip', 'hips'], requireWordBoundary: true,
+    requireAllOf: [
+      ['quadruped', 'all_fours', 'all_four', 'tabletop', 'four_point'],
+      ['car', 'cars', 'c_a_r', 'c_a_r_s', 'controlled_articular_rotation', 'controlled_articular_rotations', 'circle', 'circles'],
+    ],
+  },
   // Kneeling / quadruped: a generic kneeling position is not necessarily puppy pose.
   { slug: 'cat_cow', keywords: ['cat_cow', 'cat_and_cow', 'catcamel', 'cat_camel'] },
   { slug: 'puppy_pose', keywords: ['puppy', 'child_pose', 'childs_pose', 'child_s_pose'] },

@@ -38,6 +38,12 @@ describe('getPoseData', () => {
     ['alias deadbug', ['deadbug'], 'dead_bug'],
     ['alias prone_pull', ['prone_pull'], 'prone_swimmer'],
     ['All-Fours Cat Cow', [undefined, 'x', 'All-Fours Cat Cow'], 'cat_cow'],
+    ['Quadruped Hip CARs', [undefined, 'hip_mobility', 'Quadruped Hip CARs'], 'quadruped_hip_car'],
+    ['All-fours hip circles', [undefined, 'active_mobility', 'All-Fours Hip Circles'], 'quadruped_hip_car'],
+    ['Hip controlled articular rotations in tabletop', [undefined, 'mobility', 'Hip Controlled Articular Rotations in Tabletop'], 'quadruped_hip_car'],
+    ['Quadruped Hip C.A.R.s', [undefined, 'mobility', 'Quadruped Hip C.A.R.s'], 'quadruped_hip_car'],
+    ['Quadruped Shoulder CARs', [undefined, 'unknown', 'Quadruped Shoulder CARs'], 'neutral_standing'],
+    ['Standing Hip CARs', [undefined, 'unknown', 'Standing Hip CARs'], 'neutral_standing'],
     ['empty inputs', [undefined, undefined, undefined], 'neutral_standing'],
     ['null/blank inputs', [null, '', '  '], 'neutral_standing'],
     ['prototype key', ['constructor', '__proto__', 'toString'], 'neutral_standing'],
@@ -55,6 +61,8 @@ describe('workout illustrations', () => {
     assert.equal(resolvePose('hip_hinge', 'hip_hinge', 'Walkout Hamstring Bridge Eccentric').pose, library.glute_bridge)
     assert.equal(resolvePose('squat', 'knee_dominant', 'Reverse Lunge').pose, library.lunge)
     assert.equal(resolvePose('puppy_pose', 'mobility', 'Cat Cow').pose, library.cat_cow)
+    assert.equal(resolvePose('hip_hinge', 'hip_mobility', 'Quadruped Hip CARs').pose, library.quadruped_hip_car)
+    assert.equal(resolvePose('quadruped_hip_cars', null, null).pose, library.quadruped_hip_car)
     assert.equal(resolvePose(null, 'vertical_push', 'Overhead Press').pose, library.overhead_press)
   })
   it('uses a model slug for an unknown name and labels unmatched exercises as fallback', () => {
@@ -121,6 +129,15 @@ describe('poseLibrary.json schema', () => {
       })
     })
   }
+
+  it('hip CAR keeps its supports and torso stable while the working leg moves', () => {
+    const frames = library.quadruped_hip_car.frames
+    assert.ok(new Set(frames.map((frame) => JSON.stringify(frame.left_knee))).size >= 4)
+    for (const joint of ['pelvis', 'neck', 'left_wrist', 'right_wrist', 'right_knee', 'right_ankle']) {
+      assert.equal(new Set(frames.map((frame) => JSON.stringify(frame[joint]))).size, 1, joint)
+    }
+    assert.match(library.quadruped_hip_car.guidance, /both sides/)
+  })
 
   it('every rule targets an existing pose', () => {
     for (const rule of POSE_RULES) assert.ok(dereference(library, rule.slug), rule.slug)

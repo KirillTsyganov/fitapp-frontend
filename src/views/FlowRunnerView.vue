@@ -258,7 +258,7 @@ function exit() {
       />
 
       <p v-if="isRunning && !isRest && poseMatch" class="next-line">
-        {{ poseMatch.fallback ? 'No matching animation yet; follow the form cues.' : 'Movement illustration; follow the form cues for this variation.' }}
+        {{ poseMatch.fallback ? 'No matching animation yet; follow the form cues.' : (poseMatch.pose.guidance || 'Movement illustration; follow the form cues for this variation.') }}
       </p>
 
       <TimerRing

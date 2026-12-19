@@ -31,6 +31,7 @@ const label = (value) => value.replace(/_/g, ' ').replace(/\b\w/g, (char) => cha
       <StickmanPlayer :pose-data="poseData" :playing="playing" :size="300" />
     </div>
 
+    <p v-if="poseData.guidance" class="meta">{{ poseData.guidance }}</p>
     <p class="meta">{{ poseData.frames.length }} frames · {{ poseData.tempo_seconds }}s loop</p>
   </div>
 </template>

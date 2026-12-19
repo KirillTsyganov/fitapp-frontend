@@ -17,7 +17,10 @@ export function matchesRule(text, rule) {
     const word = normalizeToken(kw)
     return rule.requireWordBoundary ? hasWord(text, word) : text.includes(word)
   })
-  return found && !(rule.excludeIfAny ?? []).some((word) => hasWord(text, normalizeToken(word)))
+  const required = (rule.requireAllOf ?? []).every((group) =>
+    group.some((word) => hasWord(text, normalizeToken(word))),
+  )
+  return found && required && !(rule.excludeIfAny ?? []).some((word) => hasWord(text, normalizeToken(word)))
 }
 
 // Follows `alias_of` links; a missing target or a cycle yields undefined.

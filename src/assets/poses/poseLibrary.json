@@ -321,6 +321,49 @@
     ]
   },
 
+  "quadruped_hip_car": {
+    "guidance": "Side-view guide: circle one bent knee slowly; keep your torso steady and repeat on both sides. Hip rotation also moves out of the screen.",
+    "tempo_seconds": 6,
+    "ground_y": 96,
+    "frames": [
+      {
+        "head": [75, 58], "neck": [68, 64], "pelvis": [37, 66],
+        "left_shoulder": [65, 66], "left_elbow": [65, 80], "left_wrist": [65, 96],
+        "right_shoulder": [63, 66], "right_elbow": [62, 80], "right_wrist": [62, 96],
+        "left_hip": [37, 66], "left_knee": [38, 84], "left_ankle": [27, 95], "left_foot": [22, 96],
+        "right_hip": [37, 66], "right_knee": [35, 95], "right_ankle": [23, 95], "right_foot": [18, 96]
+      },
+      {
+        "head": [75, 58], "neck": [68, 64], "pelvis": [37, 66],
+        "left_shoulder": [65, 66], "left_elbow": [65, 80], "left_wrist": [65, 96],
+        "right_shoulder": [63, 66], "right_elbow": [62, 80], "right_wrist": [62, 96],
+        "left_hip": [37, 66], "left_knee": [51, 76], "left_ankle": [39, 86], "left_foot": [34, 88],
+        "right_hip": [37, 66], "right_knee": [35, 95], "right_ankle": [23, 95], "right_foot": [18, 96]
+      },
+      {
+        "head": [75, 58], "neck": [68, 64], "pelvis": [37, 66],
+        "left_shoulder": [65, 66], "left_elbow": [65, 80], "left_wrist": [65, 96],
+        "right_shoulder": [63, 66], "right_elbow": [62, 80], "right_wrist": [62, 96],
+        "left_hip": [37, 66], "left_knee": [43, 51], "left_ankle": [32, 63], "left_foot": [27, 66],
+        "right_hip": [37, 66], "right_knee": [35, 95], "right_ankle": [23, 95], "right_foot": [18, 96]
+      },
+      {
+        "head": [75, 58], "neck": [68, 64], "pelvis": [37, 66],
+        "left_shoulder": [65, 66], "left_elbow": [65, 80], "left_wrist": [65, 96],
+        "right_shoulder": [63, 66], "right_elbow": [62, 80], "right_wrist": [62, 96],
+        "left_hip": [37, 66], "left_knee": [19, 58], "left_ankle": [11, 72], "left_foot": [7, 75],
+        "right_hip": [37, 66], "right_knee": [35, 95], "right_ankle": [23, 95], "right_foot": [18, 96]
+      },
+      {
+        "head": [75, 58], "neck": [68, 64], "pelvis": [37, 66],
+        "left_shoulder": [65, 66], "left_elbow": [65, 80], "left_wrist": [65, 96],
+        "right_shoulder": [63, 66], "right_elbow": [62, 80], "right_wrist": [62, 96],
+        "left_hip": [37, 66], "left_knee": [21, 72], "left_ankle": [12, 86], "left_foot": [8, 89],
+        "right_hip": [37, 66], "right_knee": [35, 95], "right_ankle": [23, 95], "right_foot": [18, 96]
+      }
+    ]
+  },
+
   "lunge": {
     "tempo_seconds": 3.6,
     "ground_y": 96,
@@ -384,6 +427,8 @@
     ]
   },
 
+  "quadruped_hip_cars": { "alias_of": "quadruped_hip_car" },
+  "all_fours_hip_cars": { "alias_of": "quadruped_hip_car" },
   "standing_active_hamstring_sweep": { "alias_of": "hamstring_sweep" },
   "scapular_cars": { "alias_of": "scapular_plank" },
   "bridge": { "alias_of": "glute_bridge" },
