@@ -1,6 +1,6 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { BACKGROUND_PREFIX, SKELETON_BONES } from '@/constants/skeleton.js'
+import { BACKGROUND_PREFIX, bonesForPose } from '@/constants/skeleton.js'
 
 const props = defineProps({
   poseData: { type: Object, default: null }, // { tempo_seconds?, frames: [{ joint: [x, y] }] }
@@ -75,7 +75,7 @@ onMounted(sync)
 onBeforeUnmount(stop)
 
 const bones = computed(() =>
-  SKELETON_BONES.filter(({ from, to }) => pose.value[from] && pose.value[to])
+  bonesForPose(pose.value).filter(({ from, to }) => pose.value[from] && pose.value[to])
     .map(({ from, to }) => ({
       key: `${from}-${to}`,
       x1: pose.value[from][0],

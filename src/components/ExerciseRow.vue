@@ -49,7 +49,7 @@ const pinned = computed(() => pinnedId.value === popId)
 const open = computed(() => hovering.value || pinned.value)
 const pattern = computed(() => (props.exercise.target_pattern ?? '').replace(/_/g, ' '))
 const poseMatch = computed(() => getWorkoutPose(
-  props.exercise.animation_slug, props.exercise.target_pattern, props.exercise.name,
+  props.exercise.animation_slug, props.exercise.target_pattern, props.exercise.name, props.exercise.notes,
 ))
 
 function onEnter(e) {

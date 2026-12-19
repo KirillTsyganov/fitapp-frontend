@@ -126,6 +126,7 @@
   },
 
   "glute_bridge": {
+    "guidance": "Keep your feet planted and lift and lower your hips with control.",
     "tempo_seconds": 4,
     "ground_y": 85,
     "frames": [
@@ -137,11 +138,47 @@
         "right_hip": [55, 65], "right_knee": [71, 62.5], "right_ankle": [73, 85], "right_foot": [78, 85]
       },
       {
-        "head": [20, 83], "neck": [27, 83], "pelvis": [52, 70],
+        "head": [20, 83], "neck": [27, 83], "pelvis": [52, 82],
         "left_shoulder": [30, 83], "left_elbow": [38, 84], "left_wrist": [48, 85],
         "right_shoulder": [30, 83], "right_elbow": [39, 84], "right_wrist": [49, 85],
-        "left_hip": [52, 70], "left_knee": [76, 76], "left_ankle": [88, 85], "left_foot": [93, 85],
-        "right_hip": [52, 70], "right_knee": [77, 76.5], "right_ankle": [89, 85], "right_foot": [94, 85]
+        "left_hip": [52, 82], "left_knee": [70, 62], "left_ankle": [72, 85], "left_foot": [77, 85],
+        "right_hip": [52, 82], "right_knee": [71, 62.5], "right_ankle": [73, 85], "right_foot": [78, 85]
+      }
+    ]
+  },
+
+  "hamstring_walkout": {
+    "guidance": "Keep your hips lifted as you walk your heels out in small steps and back in. Use the exercise cues for the intended range.",
+    "tempo_seconds": 6,
+    "ground_y": 85,
+    "frames": [
+      {
+        "head": [20, 83], "neck": [27, 83], "pelvis": [55, 65],
+        "left_shoulder": [30, 83], "left_elbow": [38, 84], "left_wrist": [48, 85],
+        "right_shoulder": [30, 83], "right_elbow": [39, 84], "right_wrist": [49, 85],
+        "left_hip": [55, 65], "left_knee": [70, 62], "left_ankle": [72, 85], "left_foot": [77, 85],
+        "right_hip": [55, 65], "right_knee": [71, 62.5], "right_ankle": [73, 85], "right_foot": [78, 85]
+      },
+      {
+        "head": [20, 83], "neck": [27, 83], "pelvis": [55, 65],
+        "left_shoulder": [30, 83], "left_elbow": [38, 84], "left_wrist": [48, 85],
+        "right_shoulder": [30, 83], "right_elbow": [39, 84], "right_wrist": [49, 85],
+        "left_hip": [55, 65], "left_knee": [77, 70], "left_ankle": [85, 85], "left_foot": [90, 85],
+        "right_hip": [55, 65], "right_knee": [71, 62.5], "right_ankle": [73, 85], "right_foot": [78, 85]
+      },
+      {
+        "head": [20, 83], "neck": [27, 83], "pelvis": [55, 65],
+        "left_shoulder": [30, 83], "left_elbow": [38, 84], "left_wrist": [48, 85],
+        "right_shoulder": [30, 83], "right_elbow": [39, 84], "right_wrist": [49, 85],
+        "left_hip": [55, 65], "left_knee": [77, 70], "left_ankle": [85, 85], "left_foot": [90, 85],
+        "right_hip": [55, 65], "right_knee": [78, 70.5], "right_ankle": [86, 85], "right_foot": [91, 85]
+      },
+      {
+        "head": [20, 83], "neck": [27, 83], "pelvis": [55, 65],
+        "left_shoulder": [30, 83], "left_elbow": [38, 84], "left_wrist": [48, 85],
+        "right_shoulder": [30, 83], "right_elbow": [39, 84], "right_wrist": [49, 85],
+        "left_hip": [55, 65], "left_knee": [77, 70], "left_ankle": [85, 85], "left_foot": [90, 85],
+        "right_hip": [55, 65], "right_knee": [71, 62.5], "right_ankle": [73, 85], "right_foot": [78, 85]
       }
     ]
   },
@@ -196,6 +233,7 @@
   },
 
   "seated_long_sit": {
+    "guidance": "This illustration shows a seated long-sit leg lift; follow your exercise cues for the intended variation.",
     "tempo_seconds": 4,
     "ground_y": 85,
     "frames": [
@@ -259,6 +297,7 @@
   },
 
   "hip_airplane": {
+    "guidance": "Side-view guide for a hip airplane. Hip rotation happens partly out of the screen; follow the form cues and repeat on both sides.",
     "tempo_seconds": 2.8,
     "ground_y": 96,
     "frames": [
@@ -365,6 +404,7 @@
   },
 
   "lunge": {
+    "guidance": "This side-view illustration shows a stationary split stance; follow the cues if your lunge includes stepping.",
     "tempo_seconds": 3.6,
     "ground_y": 96,
     "frames": [
@@ -386,20 +426,79 @@
   },
 
   "cat_cow": {
-    "tempo_seconds": 4,
+    "guidance": "On hands and knees, move gently between a lifted chest and a rounded back while keeping your hands and knees planted.",
+    "tempo_seconds": 5,
     "ground_y": 96,
     "frames": [
       {
-        "head": [75, 64], "neck": [68, 69], "pelvis": [36, 76],
+        "head": [75, 64], "neck": [68, 69], "spine": [51, 79], "pelvis": [36, 76],
         "left_shoulder": [66, 70], "left_elbow": [66, 82], "left_wrist": [66, 96],
         "right_shoulder": [64, 71], "right_elbow": [64, 83], "right_wrist": [64, 96],
         "left_hip": [36, 76], "left_knee": [34, 96], "left_ankle": [22, 96], "left_foot": [18, 96],
         "right_hip": [38, 76], "right_knee": [36, 96], "right_ankle": [24, 96], "right_foot": [20, 96]
       },
       {
-        "head": [72, 81], "neck": [65, 72], "pelvis": [36, 74],
+        "head": [72, 81], "neck": [65, 72], "spine": [51, 59], "pelvis": [36, 74],
         "left_shoulder": [64, 72], "left_elbow": [66, 83], "left_wrist": [66, 96],
         "right_shoulder": [62, 73], "right_elbow": [64, 84], "right_wrist": [64, 96],
+        "left_hip": [36, 74], "left_knee": [34, 96], "left_ankle": [22, 96], "left_foot": [18, 96],
+        "right_hip": [38, 74], "right_knee": [36, 96], "right_ankle": [24, 96], "right_foot": [20, 96]
+      }
+    ]
+  },
+
+  "cat_cow_scapular_reach": {
+    "guidance": "This variation shows both hands grounded: round your back and press the floor away to spread your shoulder blades. If your instructions specify a separate arm reach, follow those cues.",
+    "tempo_seconds": 5,
+    "ground_y": 96,
+    "frames": [
+      {
+        "head": [75, 64], "neck": [68, 69], "spine": [51, 79], "pelvis": [36, 76],
+        "left_shoulder": [66, 70], "left_elbow": [66, 82], "left_wrist": [66, 96],
+        "right_shoulder": [64, 71], "right_elbow": [64, 83], "right_wrist": [64, 96],
+        "left_hip": [36, 76], "left_knee": [34, 96], "left_ankle": [22, 96], "left_foot": [18, 96],
+        "right_hip": [38, 76], "right_knee": [36, 96], "right_ankle": [24, 96], "right_foot": [20, 96]
+      },
+      {
+        "head": [72, 80], "neck": [65, 68], "spine": [51, 57], "pelvis": [36, 74],
+        "left_shoulder": [64, 68], "left_elbow": [66, 82], "left_wrist": [66, 96],
+        "right_shoulder": [62, 69], "right_elbow": [64, 82], "right_wrist": [64, 96],
+        "left_hip": [36, 74], "left_knee": [34, 96], "left_ankle": [22, 96], "left_foot": [18, 96],
+        "right_hip": [38, 74], "right_knee": [36, 96], "right_ankle": [24, 96], "right_foot": [20, 96]
+      }
+    ]
+  },
+
+  "cat_cow_arm_reach": {
+    "guidance": "This variation shows a forward arm reach. Keep the supporting hand and both knees grounded, and follow your exercise cues for the sides and timing.",
+    "tempo_seconds": 6,
+    "ground_y": 96,
+    "frames": [
+      {
+        "head": [75, 64], "neck": [68, 69], "spine": [51, 79], "pelvis": [36, 76],
+        "left_shoulder": [66, 70], "left_elbow": [66, 82], "left_wrist": [66, 96],
+        "right_shoulder": [64, 71], "right_elbow": [64, 83], "right_wrist": [64, 96],
+        "left_hip": [36, 76], "left_knee": [34, 96], "left_ankle": [22, 96], "left_foot": [18, 96],
+        "right_hip": [38, 76], "right_knee": [36, 96], "right_ankle": [24, 96], "right_foot": [20, 96]
+      },
+      {
+        "head": [72, 80], "neck": [65, 68], "spine": [51, 57], "pelvis": [36, 74],
+        "left_shoulder": [64, 68], "left_elbow": [66, 82], "left_wrist": [66, 96],
+        "right_shoulder": [62, 69], "right_elbow": [64, 82], "right_wrist": [64, 96],
+        "left_hip": [36, 74], "left_knee": [34, 96], "left_ankle": [22, 96], "left_foot": [18, 96],
+        "right_hip": [38, 74], "right_knee": [36, 96], "right_ankle": [24, 96], "right_foot": [20, 96]
+      },
+      {
+        "head": [75, 64], "neck": [68, 69], "spine": [51, 72], "pelvis": [36, 75],
+        "left_shoulder": [66, 70], "left_elbow": [76, 62], "left_wrist": [87, 58],
+        "right_shoulder": [64, 71], "right_elbow": [64, 83], "right_wrist": [64, 96],
+        "left_hip": [36, 75], "left_knee": [34, 96], "left_ankle": [22, 96], "left_foot": [18, 96],
+        "right_hip": [38, 75], "right_knee": [36, 96], "right_ankle": [24, 96], "right_foot": [20, 96]
+      },
+      {
+        "head": [72, 80], "neck": [65, 68], "spine": [51, 57], "pelvis": [36, 74],
+        "left_shoulder": [64, 68], "left_elbow": [66, 82], "left_wrist": [66, 96],
+        "right_shoulder": [62, 69], "right_elbow": [64, 82], "right_wrist": [64, 96],
         "left_hip": [36, 74], "left_knee": [34, 96], "left_ankle": [22, 96], "left_foot": [18, 96],
         "right_hip": [38, 74], "right_knee": [36, 96], "right_ankle": [24, 96], "right_foot": [20, 96]
       }
@@ -430,26 +529,20 @@
   "quadruped_hip_cars": { "alias_of": "quadruped_hip_car" },
   "all_fours_hip_cars": { "alias_of": "quadruped_hip_car" },
   "standing_active_hamstring_sweep": { "alias_of": "hamstring_sweep" },
-  "scapular_cars": { "alias_of": "scapular_plank" },
   "bridge": { "alias_of": "glute_bridge" },
   "hamstring_bridge": { "alias_of": "glute_bridge" },
   "long_sit": { "alias_of": "seated_long_sit" },
-  "seated_mobility": { "alias_of": "seated_long_sit" },
-  "l_sit": { "alias_of": "seated_long_sit" },
-  "seated_straddle": { "alias_of": "seated_long_sit" },
   "child_pose": { "alias_of": "puppy_pose" },
   "childs_pose": { "alias_of": "puppy_pose" },
   "extended_puppy": { "alias_of": "puppy_pose" },
   "heart_melting_pose": { "alias_of": "puppy_pose" },
   "deadbug": { "alias_of": "dead_bug" },
-  "anti_extension": { "alias_of": "dead_bug" },
   "airplane": { "alias_of": "hip_airplane" },
   "single_leg_hinge": { "alias_of": "hip_airplane" },
   "warrior_three": { "alias_of": "hip_airplane" },
   "swimmer": { "alias_of": "prone_swimmer" },
   "prone_pull": { "alias_of": "prone_swimmer" },
-  "prone_extension": { "alias_of": "prone_swimmer" },
-  "kickstand_rdl": { "alias_of": "good_morning" },
+  "kickstand_rdl": { "alias_of": "hip_hinge" },
   "kickstand_good_morning": { "alias_of": "good_morning" },
-  "b_stance_hinge": { "alias_of": "good_morning" }
+  "b_stance_hinge": { "alias_of": "hip_hinge" }
 }

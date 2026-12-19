@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { describe, it } from 'node:test'
-import { SKELETON_BONES } from '../../constants/skeleton.js'
+import { SKELETON_BONES, bonesForPose } from '../../constants/skeleton.js'
 import { POSE_RULES } from '../poseRules.js'
 import { createPoseMatchResolver, createPoseResolver, dereference, matchesRule, normalizeToken } from '../poseResolver.js'
 
@@ -16,7 +16,8 @@ describe('getPoseData', () => {
   const cases = [
     ['Supported Puppy Pose with Slow Nasal Breathing', [undefined, 'Active Mobility', 'Supported Puppy Pose with Slow Nasal Breathing'], 'puppy_pose'],
     ['Long-Sit Hamstring Hover Lift-Offs', [undefined, 'Active Mobility', 'Long-Sit Hamstring Hover Lift-Offs with Nasal Breathing'], 'seated_long_sit'],
-    ['Walkout Hamstring Bridge Eccentric', [undefined, 'Hip Hinge', 'Walkout Hamstring Bridge Eccentric'], 'glute_bridge'],
+    ['Walkout Hamstring Bridge Eccentric', [undefined, 'Hip Hinge', 'Walkout Hamstring Bridge Eccentric'], 'hamstring_walkout'],
+    ['Glute Bridge', [undefined, 'Hip Hinge', 'Glute Bridge'], 'glute_bridge'],
     ['Scapular CARs in Tall Plank', [undefined, 'Horizontal Push / Scapular Control', 'Scapular CARs in Tall Plank'], 'scapular_plank'],
     ['Single-Leg Romanian Deadlift', [undefined, 'Hip Hinge', 'Single-Leg Romanian Deadlift'], 'hip_hinge'],
     ['Single-Leg RDL', [undefined, 'x', 'Single-Leg RDL'], 'hip_hinge'],
@@ -31,13 +32,14 @@ describe('getPoseData', () => {
     ['Supported Single-Leg Hip Airplane Iso', [undefined, 'Hip Hinge', 'Supported Single-Leg Hip Airplane Iso'], 'hip_airplane'],
     ['Prone Swimmer Pulls', [undefined, 'Spinal Extension', 'Prone Swimmer Pulls'], 'prone_swimmer'],
     ['Tempo Kickstand Good Morning', [undefined, 'Hip Hinge', 'Tempo Kickstand Good Morning'], 'good_morning'],
-    ['Kickstand RDL', [undefined, 'Hip Hinge', 'Kickstand RDL'], 'good_morning'],
-    ['alias b_stance_hinge', ['b_stance_hinge'], 'good_morning'],
+    ['Kickstand RDL', [undefined, 'Hip Hinge', 'Kickstand RDL'], 'hip_hinge'],
+    ['alias b_stance_hinge', ['b_stance_hinge'], 'hip_hinge'],
     ['Pronated Grip Row (no "prone" substring match)', [undefined, 'x', 'Pronated Grip Row'], 'neutral_standing'],
     ['alias warrior_three', ['warrior_three'], 'hip_airplane'],
     ['alias deadbug', ['deadbug'], 'dead_bug'],
     ['alias prone_pull', ['prone_pull'], 'prone_swimmer'],
     ['All-Fours Cat Cow', [undefined, 'x', 'All-Fours Cat Cow'], 'cat_cow'],
+    ['Quadruped Cat-Cow with Scapular Reach', ['cat_cow', 'active_mobility', 'Quadruped Cat-Cow with Scapular Reach'], 'cat_cow_scapular_reach'],
     ['Quadruped Hip CARs', [undefined, 'hip_mobility', 'Quadruped Hip CARs'], 'quadruped_hip_car'],
     ['All-fours hip circles', [undefined, 'active_mobility', 'All-Fours Hip Circles'], 'quadruped_hip_car'],
     ['Hip controlled articular rotations in tabletop', [undefined, 'mobility', 'Hip Controlled Articular Rotations in Tabletop'], 'quadruped_hip_car'],
@@ -56,14 +58,42 @@ describe('getPoseData', () => {
 })
 
 describe('workout illustrations', () => {
+  it('maps a representative exercise to every non-fallback movement', () => {
+    const examples = [
+      ['Romanian Deadlift', 'hip_hinge'], ['Bodyweight Squat', 'squat'],
+      ['Standard Push-Up', 'horizontal_push'], ['High Plank', 'plank'],
+      ['Scapular CARs in Tall Plank', 'scapular_plank'], ['Weighted Glute Bridge', 'glute_bridge'],
+      ['Hamstring Bridge Walkout', 'hamstring_walkout'], ['Standing Active Hamstring Sweep', 'hamstring_sweep'],
+      ['Long Sit Hamstring Hover', 'seated_long_sit'], ['Supported Puppy Pose', 'puppy_pose'],
+      ['Dead Bug with Exhale', 'dead_bug'], ['Supported Hip Airplane', 'hip_airplane'],
+      ['Prone Swimmer Pulls', 'prone_swimmer'], ['Tempo Good Morning', 'good_morning'],
+      ['Quadruped Hip CARs', 'quadruped_hip_car'], ['Reverse Lunge', 'lunge'],
+      ['All Fours Cat Cow', 'cat_cow'], ['Cat Cow with Scapular Reach', 'cat_cow_scapular_reach'],
+      ['Overhead Press', 'overhead_press'],
+    ]
+    for (const [name, slug] of examples) assert.equal(resolvePose(null, null, name).pose, library[slug], name)
+    const represented = new Set([...examples.map(([, slug]) => slug), 'cat_cow_arm_reach', 'neutral_standing'])
+    const canonical = Object.entries(library).filter(([, value]) => !value.alias_of).map(([key]) => key)
+    assert.deepEqual([...represented].sort(), canonical.sort())
+  })
   it('resolves old generated names and prioritizes specific movements over wrong slugs', () => {
     assert.equal(resolvePose(null, 'horizontal_push', 'Push-up').pose, library.horizontal_push)
-    assert.equal(resolvePose('hip_hinge', 'hip_hinge', 'Walkout Hamstring Bridge Eccentric').pose, library.glute_bridge)
+    assert.equal(resolvePose('hip_hinge', 'hip_hinge', 'Walkout Hamstring Bridge Eccentric').pose, library.hamstring_walkout)
     assert.equal(resolvePose('squat', 'knee_dominant', 'Reverse Lunge').pose, library.lunge)
     assert.equal(resolvePose('puppy_pose', 'mobility', 'Cat Cow').pose, library.cat_cow)
     assert.equal(resolvePose('hip_hinge', 'hip_mobility', 'Quadruped Hip CARs').pose, library.quadruped_hip_car)
     assert.equal(resolvePose('quadruped_hip_cars', null, null).pose, library.quadruped_hip_car)
     assert.equal(resolvePose(null, 'vertical_push', 'Overhead Press').pose, library.overhead_press)
+  })
+  it('distinguishes scapular reach with planted hands from an explicit forward arm reach', () => {
+    const name = 'Quadruped Cat-Cow with Scapular Reach'
+    assert.equal(resolvePose('cat_cow', 'mobility', name, 'Press the floor away and spread your shoulder blades.').pose, library.cat_cow_scapular_reach)
+    assert.equal(resolvePose('cat_cow', 'mobility', name, 'Reach one arm forward while keeping the other hand down.').pose, library.cat_cow_arm_reach)
+    assert.equal(resolvePose('cat_cow', 'mobility', name, 'Lift your right arm toward the ceiling.').fallback, true)
+    assert.equal(resolvePose('cat_cow', 'mobility', name, 'Reach both arms forward.').fallback, true)
+    assert.equal(resolvePose('cat_cow', 'mobility', name, 'Do not lift one arm forward. Keep both hands on the floor.').pose, library.cat_cow_scapular_reach)
+    assert.equal(resolvePose('cat_cow_arm_reach', 'mobility', name, 'Keep both hands on the floor.').pose, library.cat_cow_scapular_reach)
+    assert.equal(resolvePose('cat_cow_arm_reach', 'mobility', name, '').pose, library.cat_cow_arm_reach)
   })
   it('uses a model slug for an unknown name and labels unmatched exercises as fallback', () => {
     assert.equal(resolvePose('plank', null, 'Mystery exercise').pose, library.plank)
@@ -78,6 +108,10 @@ describe('workout illustrations', () => {
     assert.equal(resolvePose('horizontal_push', 'horizontal_push', 'Dumbbell Bench Press').fallback, true)
     assert.equal(resolvePose('plank', 'core_stability', 'Side Plank').fallback, true)
     assert.equal(resolvePose('overhead_press', 'vertical_push', 'Handstand Push-Up').fallback, true)
+    assert.equal(resolvePose('seated_long_sit', 'mobility', 'L-sit').fallback, true)
+    assert.equal(resolvePose('dead_bug', 'core', 'Hollow Body Hold').fallback, true)
+    assert.equal(resolvePose('scapular_plank', 'mobility', 'Standing Scapular CARs').fallback, true)
+    assert.equal(resolvePose('seated_long_sit', 'mobility', 'Seated Forward Fold').fallback, true)
   })
 })
 
@@ -91,6 +125,13 @@ describe('helpers', () => {
     assert.equal(matchesRule('long_sit', rule), true)
     assert.equal(matchesRule('position', rule), false)
     assert.equal(matchesRule('wall_sit', rule), false)
+  })
+  it('adds a flexible torso only when the pose includes a spine', () => {
+    assert.ok(bonesForPose({}).some((bone) => bone.from === 'neck' && bone.to === 'pelvis'))
+    const bones = bonesForPose({ spine: [50, 50] })
+    assert.ok(!bones.some((bone) => bone.from === 'neck' && bone.to === 'pelvis'))
+    assert.ok(bones.some((bone) => bone.from === 'neck' && bone.to === 'spine'))
+    assert.ok(bones.some((bone) => bone.from === 'spine' && bone.to === 'pelvis'))
   })
   it('dereference follows chains and rejects cycles', () => {
     const lib = { a: { alias_of: 'b' }, b: { alias_of: 'c' }, c: { frames: [] }, x: { alias_of: 'y' }, y: { alias_of: 'x' } }
@@ -118,8 +159,9 @@ describe('poseLibrary.json schema', () => {
       assert.ok(Number.isFinite(entry.tempo_seconds) && entry.tempo_seconds > 0, 'tempo_seconds')
       assert.ok(Number.isFinite(entry.ground_y), 'ground_y')
       assert.ok(Array.isArray(entry.frames) && entry.frames.length >= 2, 'frames')
+      const expectedJoints = entry.frames[0].spine ? [...joints, 'spine'].sort() : joints
       entry.frames.forEach((frame, i) => {
-        assert.deepEqual(Object.keys(frame).sort(), joints, `frame ${i} joints`)
+        assert.deepEqual(Object.keys(frame).sort(), expectedJoints, `frame ${i} joints`)
         for (const [joint, point] of Object.entries(frame)) {
           assert.ok(
             Array.isArray(point) && point.length === 2 && point.every((n) => Number.isFinite(n) && n >= 0 && n <= 100),
@@ -129,6 +171,29 @@ describe('poseLibrary.json schema', () => {
       })
     })
   }
+
+  it('cat-cow variations bend the spine with the supporting limbs grounded', () => {
+    for (const name of ['cat_cow', 'cat_cow_scapular_reach', 'cat_cow_arm_reach']) {
+      const frames = library[name].frames
+      assert.notEqual(frames[0].spine[1], frames[1].spine[1], name)
+      for (const joint of ['right_wrist', 'left_knee', 'right_knee']) {
+        assert.equal(new Set(frames.map((frame) => JSON.stringify(frame[joint]))).size, 1, `${name}: ${joint}`)
+      }
+    }
+    assert.notEqual(library.cat_cow_arm_reach.frames[0].left_wrist[1], library.cat_cow_arm_reach.frames[2].left_wrist[1])
+    assert.equal(library.cat_cow_scapular_reach.frames[0].left_wrist[1], library.cat_cow_scapular_reach.frames[1].left_wrist[1])
+  })
+
+  it('glute bridge keeps the feet planted; walkout moves the heels separately', () => {
+    const bridge = library.glute_bridge.frames
+    for (const joint of ['left_ankle', 'right_ankle', 'left_foot', 'right_foot']) {
+      assert.deepEqual(bridge[0][joint], bridge[1][joint], joint)
+    }
+    assert.notEqual(bridge[0].pelvis[1], bridge[1].pelvis[1])
+    const walkout = library.hamstring_walkout.frames
+    assert.notDeepEqual(walkout[0].left_ankle, walkout[1].left_ankle)
+    assert.deepEqual(walkout[0].right_ankle, walkout[1].right_ankle)
+  })
 
   it('hip CAR keeps its supports and torso stable while the working leg moves', () => {
     const frames = library.quadruped_hip_car.frames

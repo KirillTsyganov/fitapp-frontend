@@ -41,7 +41,7 @@ const isRest = computed(() => step.value?.kind === 'rest')
 const nextWork = computed(() => steps.value.slice(index.value + 1).find((s) => s.kind === 'work') ?? null)
 const poseMatch = computed(() => {
   const ex = step.value?.exercise
-  return ex ? getWorkoutPose(ex.animation_slug, ex.target_pattern, ex.name) : null
+  return ex ? getWorkoutPose(ex.animation_slug, ex.target_pattern, ex.name, ex.notes) : null
 })
 const overallPct = computed(() => (totalSeconds.value ? Math.min(100, (elapsed.value / totalSeconds.value) * 100) : 0))
 const isCountingDown = computed(

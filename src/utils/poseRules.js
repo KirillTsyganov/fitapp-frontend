@@ -3,9 +3,13 @@
 // keywords: normalized snake_case tokens; substring match unless requireWordBoundary
 // requireAllOf: each group needs a whole-word match; excludeIfAny: whole-word vetoes
 export const POSE_RULES = [
-  // Supine ground
-  { slug: 'glute_bridge', keywords: ['bridge', 'hip_thrust'], requireWordBoundary: true },
-  { slug: 'dead_bug', keywords: ['dead_bug', 'deadbug', 'anti_extension', 'hollow_body'] },
+  // Supine ground: walkouts and stationary bridges are distinct movements.
+  {
+    slug: 'hamstring_walkout', keywords: ['walkout', 'walk_out'], requireWordBoundary: true,
+    requireAllOf: [['hamstring', 'bridge', 'glute']],
+  },
+  { slug: 'glute_bridge', keywords: ['glute_bridge', 'hip_bridge', 'hamstring_bridge', 'hip_thrust'], requireWordBoundary: true },
+  { slug: 'dead_bug', keywords: ['dead_bug', 'deadbug'] },
 
   // Require the position, joint and motion so a shoulder CAR or standing hip CAR does not match.
   {
@@ -16,6 +20,10 @@ export const POSE_RULES = [
     ],
   },
   // Kneeling / quadruped: a generic kneeling position is not necessarily puppy pose.
+  {
+    slug: 'cat_cow_scapular_reach', keywords: ['cat_cow', 'cat_and_cow', 'catcamel', 'cat_camel'],
+    requireAllOf: [['scapular', 'scapula', 'shoulder_blade', 'shoulder_blades'], ['reach', 'reaches', 'reaching', 'protraction', 'protract']],
+  },
   { slug: 'cat_cow', keywords: ['cat_cow', 'cat_and_cow', 'catcamel', 'cat_camel'] },
   { slug: 'puppy_pose', keywords: ['puppy', 'child_pose', 'childs_pose', 'child_s_pose'] },
 
@@ -25,12 +33,7 @@ export const POSE_RULES = [
   { slug: 'prone_swimmer', keywords: ['swimmer', 'prone_pull'] },
 
   // Seated / compression
-  {
-    slug: 'seated_long_sit',
-    keywords: ['long_sit', 'l_sit', 'sit', 'seated'],
-    requireWordBoundary: true,
-    excludeIfAny: ['wall', 'up', 'stand'],
-  },
+  { slug: 'seated_long_sit', keywords: ['long_sit'], requireWordBoundary: true },
 
   // Upper-body push
   { slug: 'overhead_press', keywords: ['overhead_press', 'shoulder_press', 'military_press'] },
@@ -39,12 +42,10 @@ export const POSE_RULES = [
   // Lower-body dynamics
   { slug: 'hamstring_sweep', keywords: ['hamstring_sweep'] },
   { slug: 'hip_airplane', keywords: ['hip_airplane', 'single_leg_airplane', 'warrior_three', 'warrior_3'] },
-  { slug: 'good_morning', keywords: ['good_morning', 'kickstand', 'b_stance'] },
+  { slug: 'good_morning', keywords: ['good_morning'] },
   { slug: 'hip_hinge', keywords: ['hinge', 'deadlift'] },
   { slug: 'hip_hinge', keywords: ['rdl'], requireWordBoundary: true },
   { slug: 'lunge', keywords: ['lunge', 'split_squat'] },
   { slug: 'squat', keywords: ['squat'] },
 
-  // Down-regulation / breathwork
-  { slug: 'seated_long_sit', keywords: ['seated_forward_fold', 'long_sit_fold'] },
 ]

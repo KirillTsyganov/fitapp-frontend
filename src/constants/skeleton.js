@@ -22,4 +22,14 @@ export const SKELETON_BONES = [
   { from: 'right_ankle', to: 'right_foot' },
 ]
 
+// Newer poses can add a spine joint to illustrate flexion; older poses retain the straight torso.
+export function bonesForPose(pose) {
+  if (!pose?.spine) return SKELETON_BONES
+  return SKELETON_BONES.flatMap((bone) =>
+    bone.from === 'neck' && bone.to === 'pelvis'
+      ? [{ from: 'neck', to: 'spine' }, { from: 'spine', to: 'pelvis' }]
+      : [bone],
+  )
+}
+
 export const BACKGROUND_PREFIX = 'right_'

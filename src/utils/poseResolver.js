@@ -41,7 +41,21 @@ export function dereference(library, key) {
 const UNSUPPORTED_MOVEMENTS = [
   'bench_press', 'chest_press', 'floor_press', 'handstand', 'pike_push',
   'side_plank', 'wall_sit', 'sit_up', 'cobra', 'warrior_two', 'warrior_2', 'thruster',
+  'hollow_body', 'seated_row', 'forward_fold', 'l_sit',
 ]
+
+function explicitCatCowArmReach(notes) {
+  const action = /\b(?:reach(?:es|ing)?|extend(?:s|ed|ing)?|lift(?:s|ed|ing)?|rais(?:e|es|ed|ing))\s+(?:(?:one|an?|the|your|right|left|opposite|same|both)\s+){0,3}(?:arms?|hands?)\b|\breach(?:es|ing)?\s+forward\s+with\s+(?:(?:one|an?|the|your|right|left|opposite|both)\s+){0,3}(?:arms?|hands?)\b/gi
+  for (const sentence of String(notes ?? '').split(/[.!?;\n]/)) {
+    for (const match of sentence.matchAll(action)) {
+      const before = sentence.slice(Math.max(0, match.index - 30), match.index)
+      if (/\b(?:do not|don't|avoid|never|without)\s*$/i.test(before)) continue
+      if (/\bboth\b/i.test(match[0])) return 'unsupported'
+      return /\b(?:forward|ahead|in front)\b/i.test(sentence) ? 'forward' : 'unsupported'
+    }
+  }
+  return null
+}
 
 export function createPoseMatchResolver(library, rules) {
   const lookup = (value, source) => {
@@ -61,10 +75,24 @@ export function createPoseMatchResolver(library, rules) {
     return null
   }
 
-  return function resolvePose(slug, targetPattern, exerciseName) {
+  return function resolvePose(slug, targetPattern, exerciseName, exerciseNotes = '') {
     const name = normalizeToken(exerciseName)
-    if (UNSUPPORTED_MOVEMENTS.some((movement) => name.includes(movement))) {
+    if (UNSUPPORTED_MOVEMENTS.some((movement) => name.includes(movement)) ||
+        (hasWord(name, 'scapular_cars') && !hasWord(name, 'plank'))) {
       return lookup(FALLBACK_SLUG, 'fallback')
+    }
+
+    // Some generated cat-cow variations lift an arm; others mean reaching through
+    // the shoulder blades with both palms down. Use the cues only when explicit.
+    if (/cat_cow|cat_and_cow|cat_camel|catcamel/.test(name)) {
+      const armAction = explicitCatCowArmReach(exerciseNotes)
+      if (armAction) {
+        return armAction === 'forward'
+          ? lookup('cat_cow_arm_reach', 'notes')
+          : lookup(FALLBACK_SLUG, 'fallback')
+      }
+      const planted = /\b(?:both hands|palms)\b[^.!?;]{0,40}\b(?:floor|ground|planted)\b/i.test(String(exerciseNotes ?? ''))
+      if (!planted && normalizeToken(slug) === 'cat_cow_arm_reach') return lookup(slug, 'slug')
     }
     return (
       lookup(exerciseName, 'name') ??
@@ -80,5 +108,5 @@ export function createPoseMatchResolver(library, rules) {
 
 export function createPoseResolver(library, rules) {
   const resolve = createPoseMatchResolver(library, rules)
-  return (slug, targetPattern, exerciseName) => resolve(slug, targetPattern, exerciseName)?.pose
+  return (slug, targetPattern, exerciseName, exerciseNotes) => resolve(slug, targetPattern, exerciseName, exerciseNotes)?.pose
 }
