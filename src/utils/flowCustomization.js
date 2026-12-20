@@ -28,11 +28,19 @@ export function effectiveRoutine(flow, draft = flow && createFlowDraft(flow)) {
   return { ...flow.routine_data, blocks }
 }
 
-export function isCoachPlan(flow, draft = flow && createFlowDraft(flow)) {
+export function isCoachOrder(flow, draft = flow && createFlowDraft(flow)) {
   if (!flow || !draft) return true
   const original = createFlowDraft({ ...flow, customization: null })
-  return JSON.stringify(draft.blocks) === JSON.stringify(original.blocks) &&
-    Object.values(draft.edits).every((edit) => Object.keys(edit).length === 0)
+  return JSON.stringify(draft.blocks) === JSON.stringify(original.blocks)
+}
+
+export function resetFlowOrder(flow, draft) {
+  return { blocks: createFlowDraft({ ...flow, customization: null }).blocks, edits: { ...draft.edits } }
+}
+
+export function isCoachPlan(flow, draft = flow && createFlowDraft(flow)) {
+  if (!flow || !draft) return true
+  return isCoachOrder(flow, draft) && Object.values(draft.edits).every((edit) => Object.keys(edit).length === 0)
 }
 
 export function flowDisplayMinutes(flow) {

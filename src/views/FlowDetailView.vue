@@ -4,7 +4,7 @@ import { useRoute, useRouter, RouterLink, onBeforeRouteLeave, onBeforeRouteUpdat
 import { useCoach } from '@/composables/useCoach.js'
 import ExerciseRow from '@/components/ExerciseRow.vue'
 import { buildTimeline, formatClock, orderBlocks, workSecondsFor } from '@/utils/flowSteps.js'
-import { createFlowDraft, effectiveRoutine, isCoachPlan, moveFlowExercise, updateExerciseDraft } from '@/utils/flowCustomization.js'
+import { createFlowDraft, effectiveRoutine, isCoachOrder, isCoachPlan, moveFlowExercise, resetFlowOrder, updateExerciseDraft } from '@/utils/flowCustomization.js'
 
 const route = useRoute()
 const router = useRouter()
@@ -176,6 +176,16 @@ async function reloadSaved() {
   }
 }
 
+function resetOrder() {
+  if (!draft.value || saving.value || editingId.value || isCoachOrder(activeFlow.value, draft.value)) return
+  if (!window.confirm('Restore the coach’s original exercise order and sections? Your exercise settings will stay unchanged.')) return
+  draft.value = resetFlowOrder(activeFlow.value, draft.value)
+  saveError.value = ''
+  saveMessage.value = dirty.value
+    ? 'Coach’s order restored. Save changes to keep it.'
+    : 'Coach’s order restored.'
+}
+
 function resetToCoach() {
   if (!window.confirm('Restore the coach’s original order and suggestions? Save to keep the reset.')) return
   draft.value = createFlowDraft({ ...activeFlow.value, customization: null })
@@ -265,7 +275,10 @@ watch(
           <p v-if="exercises.length" class="plan-time">Estimated workout: {{ formatClock(estimatedSeconds) }} · Original target: {{ activeFlow.duration_minutes }} min</p>
         </header>
 
-        <p v-if="exercises.length" class="edit-hint">Press and drag the grip to reorder exercises. Moving across sections changes their circuit or linear grouping. Keyboard: focus the grip and use the up or down arrow key.</p>
+        <div v-if="exercises.length" class="order-controls">
+          <p class="edit-hint">Press and drag the grip to reorder exercises. Moving across sections changes their circuit or linear grouping. Keyboard: focus the grip and use the up or down arrow key.</p>
+          <button type="button" class="btn-secondary" :disabled="saving || !!editingId || isCoachOrder(activeFlow, draft)" @click="resetOrder">Reset order to coach's</button>
+        </div>
         <p class="sr-only" role="status" aria-live="polite">{{ reorderStatus }}</p>
         <p v-if="saveError && !editingId" class="delete-error" role="alert">{{ saveError }}</p>
         <p v-if="saveMessage" class="save-message" role="status">{{ saveMessage }}</p>
@@ -304,7 +317,7 @@ watch(
         <div v-if="exercises.length" class="save-bar">
           <span v-if="dirty" class="edit-hint">Unsaved changes</span>
           <button v-if="dirty" type="button" class="btn-primary" :disabled="saving || !!editingId" @click="saveChanges">{{ saving ? 'Saving…' : 'Save changes' }}</button>
-          <button v-if="dirty || (activeFlow.customization && !isCoachPlan(activeFlow))" type="button" class="btn-secondary" :disabled="saving" @click="resetToCoach">Restore coach's plan</button>
+          <button v-if="dirty || (activeFlow.customization && !isCoachPlan(activeFlow))" type="button" class="btn-secondary" :disabled="saving" @click="resetToCoach">Restore coach's full plan</button>
           <button v-if="saveError" type="button" class="btn-secondary" :disabled="saving" @click="reloadSaved">Reload saved flow</button>
         </div>
         <p v-if="hasUnsaved || editingId" class="edit-hint">Apply or cancel the editor and save changes before starting.</p>
@@ -411,6 +424,8 @@ watch(
 }
 
 .plan-time, .edit-hint { color: var(--text-muted); font-size: 0.85rem; }
+.order-controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; }
+.order-controls .edit-hint { flex: 1 1 300px; }
 .save-message { color: var(--success); font-size: 0.9rem; }
 .summary strong { font-weight: 700; }
 
