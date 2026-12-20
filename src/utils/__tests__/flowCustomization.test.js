@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { buildTimeline } from '../flowSteps.js'
-import { createFlowDraft, effectiveRoutine, flowDisplayMinutes, isCoachPlan, swapFlowExercises, updateExerciseDraft } from '../flowCustomization.js'
+import { createFlowDraft, effectiveRoutine, flowDisplayMinutes, isCoachPlan, moveFlowExercise, swapFlowExercises, updateExerciseDraft } from '../flowCustomization.js'
 
 const ex = (name, sets = 1) => ({ name, sets, reps_or_duration: '10 reps', allocated_seconds: 30, rest_seconds: 10 })
 const flow = { routine_data: { blocks: [
@@ -18,6 +18,18 @@ test('draft keeps original coach data and swaps in runner order across blocks', 
   assert.deepEqual(buildTimeline(result.blocks).steps.filter((s) => s.kind === 'work').map((s) => s.exercise.name), ['B', 'B', 'A', 'C', 'C'])
   assert.equal(result.blocks[1].exercises[0].originalBlockName, 'Primary Skill / Strength')
   assert.equal(flow.routine_data.blocks[0].exercises[0].name, 'B')
+})
+
+test('drag moves exercises in runner order while keeping section sizes and edits', () => {
+  const draft = createFlowDraft(flow)
+  draft.edits['1:0'] = { sets: 3 }
+  const moved = moveFlowExercise(flow, draft, '1:0', '0:1')
+  assert.deepEqual(moved.blocks, [['0:1', '1:0'], ['0:0']])
+  assert.deepEqual(moved.edits, { '1:0': { sets: 3 } })
+  assert.deepEqual(draft.blocks, [['0:0', '0:1'], ['1:0']])
+  assert.deepEqual(moveFlowExercise(flow, moved, '1:0', '0:0').blocks, draft.blocks)
+  assert.equal(moveFlowExercise(flow, draft, 'missing', '0:0'), draft)
+  assert.equal(moveFlowExercise(flow, draft, '0:0', '0:0'), draft)
 })
 
 test('editing stores only changes and can restore coach defaults', () => {

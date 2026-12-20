@@ -56,6 +56,21 @@ export function swapFlowExercises(flow, draft, sourceId, direction) {
   return next
 }
 
+// Move to a displayed position while retaining each section's fixed number of slots.
+export function moveFlowExercise(flow, draft, sourceId, targetId) {
+  const positions = orderBlocks(effectiveRoutine(flow, draft)?.blocks).flatMap((block) =>
+    block.exercises.map((exercise, index) => ({ block: block.sourceBlockIndex, index, id: exercise.sourceId })),
+  )
+  const from = positions.findIndex((position) => position.id === sourceId)
+  const to = positions.findIndex((position) => position.id === targetId)
+  if (from < 0 || to < 0 || from === to) return draft
+  const ids = positions.map((position) => position.id)
+  ids.splice(to, 0, ids.splice(from, 1)[0])
+  const next = { blocks: draft.blocks.map((block) => [...block]), edits: { ...draft.edits } }
+  positions.forEach((position, index) => { next.blocks[position.block][position.index] = ids[index] })
+  return next
+}
+
 export function updateExerciseDraft(flow, draft, sourceId, values) {
   const [bi, ei] = sourceId.split(':').map(Number)
   const original = flow.routine_data.blocks[bi].exercises[ei]

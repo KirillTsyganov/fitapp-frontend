@@ -1,10 +1,10 @@
 <script setup>
-import { ref, reactive, computed, watch, onMounted, onBeforeUnmount } from 'vue'
+import { ref, reactive, computed, watch, onMounted, onBeforeUnmount, nextTick } from 'vue'
 import { useRoute, useRouter, RouterLink, onBeforeRouteLeave, onBeforeRouteUpdate } from 'vue-router'
 import { useCoach } from '@/composables/useCoach.js'
 import ExerciseRow from '@/components/ExerciseRow.vue'
 import { buildTimeline, formatClock, orderBlocks, workSecondsFor } from '@/utils/flowSteps.js'
-import { createFlowDraft, effectiveRoutine, isCoachPlan, swapFlowExercises, updateExerciseDraft } from '@/utils/flowCustomization.js'
+import { createFlowDraft, effectiveRoutine, isCoachPlan, moveFlowExercise, updateExerciseDraft } from '@/utils/flowCustomization.js'
 
 const route = useRoute()
 const router = useRouter()
@@ -20,6 +20,10 @@ const saving = ref(false)
 const saveError = ref('')
 const saveMessage = ref('')
 const editingId = ref(null)
+const editorDialog = ref(null)
+const draggingId = ref(null)
+const dropTargetId = ref(null)
+const reorderStatus = ref('')
 const editorBaseline = ref('')
 const editor = reactive({ sets: 1, reps_or_duration: '', allocated_seconds: 30 })
 const editorReps = computed(() => {
@@ -52,12 +56,20 @@ function beforeUnload(event) {
 onMounted(() => window.addEventListener('beforeunload', beforeUnload))
 onBeforeUnmount(() => window.removeEventListener('beforeunload', beforeUnload))
 
-function openEditor(exercise) {
+async function openEditor(exercise) {
   editingId.value = exercise.sourceId
   editor.sets = exercise.sets
   editor.reps_or_duration = exercise.reps_or_duration
   editor.allocated_seconds = workSecondsFor(exercise)
   editorBaseline.value = JSON.stringify(editor)
+  saveError.value = ''
+  await nextTick()
+  editorDialog.value?.showModal()
+}
+
+function closeEditor() {
+  editorDialog.value?.close()
+  editingId.value = null
   saveError.value = ''
 }
 
@@ -84,20 +96,54 @@ function applyEditor(exercise) {
     return
   }
   draft.value = updateExerciseDraft(activeFlow.value, draft.value, exercise.sourceId, values)
-  editingId.value = null
+  closeEditor()
+  saveMessage.value = ''
+}
+
+function moveExercise(sourceId, targetId) {
+  const from = exercises.value.findIndex(({ exercise }) => exercise.sourceId === sourceId)
+  const to = exercises.value.findIndex(({ exercise }) => exercise.sourceId === targetId)
+  if (from < 0 || to < 0 || from === to || editingId.value || saving.value) return
+  const affected = exercises.value.slice(Math.min(from, to), Math.max(from, to) + 1)
+  if (affected.some(({ block }) => block.sourceBlockIndex !== affected[0].block.sourceBlockIndex) &&
+      !window.confirm('Move exercises across sections? Exercises will follow their new section’s circuit or linear structure.')) return
+  const name = exercises.value[from].exercise.name
+  draft.value = moveFlowExercise(activeFlow.value, draft.value, sourceId, targetId)
+  reorderStatus.value = `${name} moved to position ${to + 1} of ${exercises.value.length}.`
   saveError.value = ''
   saveMessage.value = ''
 }
 
-function moveExercise(index, direction) {
-  const current = exercises.value[index]
-  const other = exercises.value[index + direction]
-  if (!current || !other || editingId.value) return
-  if (current.block.sourceBlockIndex !== other.block.sourceBlockIndex &&
-      !window.confirm('Swap exercises across sections? Each exercise will follow its new section’s circuit or linear structure.')) return
-  draft.value = swapFlowExercises(activeFlow.value, draft.value, current.exercise.sourceId, direction)
-  saveError.value = ''
-  saveMessage.value = ''
+function startDrag(event, id) {
+  if (event.button !== 0 || saving.value || editingId.value) return
+  draggingId.value = id
+  dropTargetId.value = id
+  event.currentTarget.setPointerCapture(event.pointerId)
+}
+
+function dragOver(event) {
+  if (!draggingId.value) return
+  const item = document.elementFromPoint(event.clientX, event.clientY)?.closest('[data-exercise-id]')
+  dropTargetId.value = item?.dataset.exerciseId ?? null
+  if (event.clientY < 70) window.scrollBy(0, -15)
+  else if (event.clientY > window.innerHeight - 70) window.scrollBy(0, 15)
+}
+
+function endDrag(event, cancelled = false) {
+  if (!draggingId.value) return
+  const source = draggingId.value, target = dropTargetId.value
+  draggingId.value = null
+  dropTargetId.value = null
+  if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId)
+  if (!cancelled && target) moveExercise(source, target)
+}
+
+async function keyboardMove(index, direction, event) {
+  const target = exercises.value[index + direction]
+  const handle = event.currentTarget
+  if (target) moveExercise(exercises.value[index].exercise.sourceId, target.exercise.sourceId)
+  await nextTick()
+  handle.focus()
 }
 
 async function saveChanges() {
@@ -156,6 +202,7 @@ async function confirmDelete() {
 const routine = computed(() => effectiveRoutine(activeFlow.value, draft.value))
 const blocks = computed(() => orderBlocks(routine.value?.blocks))
 const exercises = computed(() => blocks.value.flatMap((block) => block.exercises.map((exercise) => ({ block, exercise }))))
+const editingEntry = computed(() => exercises.value.find(({ exercise }) => exercise.sourceId === editingId.value))
 const originalPositions = computed(() => {
   const originalBlocks = (activeFlow.value?.routine_data?.blocks ?? []).map((block, index) => ({ ...block, sourceBlockIndex: index }))
   const ids = orderBlocks(originalBlocks).flatMap((block) => block.exercises.map((_, index) => `${block.sourceBlockIndex}:${index}`))
@@ -218,36 +265,40 @@ watch(
           <p v-if="exercises.length" class="plan-time">Estimated workout: {{ formatClock(estimatedSeconds) }} · Original target: {{ activeFlow.duration_minutes }} min</p>
         </header>
 
-        <p v-if="exercises.length" class="edit-hint">Use the arrows to swap exercises. Swapping across sections changes their circuit or linear grouping.</p>
-        <p v-if="saveError" class="delete-error" role="alert">{{ saveError }}</p>
+        <p v-if="exercises.length" class="edit-hint">Press and drag the grip to reorder exercises. Moving across sections changes their circuit or linear grouping. Keyboard: focus the grip and use the up or down arrow key.</p>
+        <p class="sr-only" role="status" aria-live="polite">{{ reorderStatus }}</p>
+        <p v-if="saveError && !editingId" class="delete-error" role="alert">{{ saveError }}</p>
         <p v-if="saveMessage" class="save-message" role="status">{{ saveMessage }}</p>
 
         <div class="exercises">
-          <div v-for="({ block, exercise }, index) in exercises" :key="exercise.sourceId" class="exercise-item">
+          <div v-for="({ block, exercise }, index) in exercises" :key="exercise.sourceId" class="exercise-item" :data-exercise-id="exercise.sourceId" :class="{ dragging: draggingId === exercise.sourceId, 'drop-target': draggingId && dropTargetId === exercise.sourceId && draggingId !== exercise.sourceId }">
             <ExerciseRow :exercise="exercise" :block-name="block.block_name" :block-structure="block.structure" :original-position="originalPositions[exercise.sourceId]" :current-position="index + 1">
               <template #actions>
                 <span v-if="draft?.edits[exercise.sourceId] || exercise.originalBlockName !== block.block_name || originalPositions[exercise.sourceId] !== index + 1" class="edited-badge">Changed</span>
-                <button type="button" class="action-btn" :aria-label="`Move ${exercise.name} up`" :disabled="index === 0 || saving || !!editingId" @click="moveExercise(index, -1)">↑</button>
-                <button type="button" class="action-btn" :aria-label="`Move ${exercise.name} down`" :disabled="index === exercises.length - 1 || saving || !!editingId" @click="moveExercise(index, 1)">↓</button>
+                <button type="button" class="action-btn drag-handle" :aria-label="`Reorder ${exercise.name}, position ${index + 1} of ${exercises.length}. Use up and down arrow keys.`" :disabled="saving || !!editingId || exercises.length < 2" @pointerdown.stop.prevent="startDrag($event, exercise.sourceId)" @pointermove="dragOver" @pointerup="endDrag" @pointercancel="endDrag($event, true)" @lostpointercapture="endDrag($event, true)" @keydown.up.prevent="keyboardMove(index, -1, $event)" @keydown.down.prevent="keyboardMove(index, 1, $event)"><span aria-hidden="true">⠿</span></button>
                 <button type="button" class="action-btn" :aria-label="`Edit ${exercise.name}`" :disabled="saving || !!editingId" @click="openEditor(exercise)">Edit</button>
               </template>
             </ExerciseRow>
-            <form v-if="editingId === exercise.sourceId" class="edit-panel" @submit.prevent="applyEditor(exercise)">
-              <h2>Edit {{ exercise.name }}</h2>
-              <p>Coach suggested: {{ exercise.original.sets }} × {{ exercise.original.reps_or_duration }} · {{ workSecondsFor(exercise.original) }}s per set</p>
-              <p v-if="block.structure === 'circuit'">Sets determine how many circuit rounds include this exercise.</p>
+          </div>
+        </div>
+
+        <dialog ref="editorDialog" class="edit-dialog" aria-labelledby="edit-title" @cancel.prevent="closeEditor">
+            <form v-if="editingEntry" class="edit-panel" @submit.prevent="applyEditor(editingEntry.exercise)">
+              <h2 id="edit-title">Edit {{ editingEntry.exercise.name }}</h2>
+              <p>Coach suggested: {{ editingEntry.exercise.original.sets }} × {{ editingEntry.exercise.original.reps_or_duration }} · {{ workSecondsFor(editingEntry.exercise.original) }}s per set</p>
+              <p v-if="editingEntry.block.structure === 'circuit'">Sets determine how many circuit rounds include this exercise.</p>
+              <p v-if="saveError" class="delete-error" role="alert">{{ saveError }}</p>
               <label>Sets / rounds <input v-model.number="editor.sets" type="number" min="1" max="50" step="1" required /></label>
               <label v-if="editorReps !== null">Repetitions per set <input :value="editorReps" type="number" min="1" max="500" step="1" required @input="changeReps" /></label>
               <label>Reps or duration description <input v-model="editor.reps_or_duration" type="text" maxlength="100" required placeholder="e.g. 10 reps or 30s per side" /></label>
               <label>Active seconds per set <input v-model.number="editor.allocated_seconds" type="number" min="1" max="1800" step="1" required /></label>
               <div class="edit-actions">
                 <button type="submit" class="btn-primary">Apply</button>
-                <button type="button" class="btn-secondary" @click="useSuggestion(exercise)">Use coach suggestion</button>
-                <button type="button" class="btn-secondary" @click="editingId = null; saveError = ''">Cancel</button>
+                <button type="button" class="btn-secondary" @click="useSuggestion(editingEntry.exercise)">Use coach suggestion</button>
+                <button type="button" class="btn-secondary" @click="closeEditor">Cancel</button>
               </div>
             </form>
-          </div>
-        </div>
+        </dialog>
 
         <p v-if="!exercises.length" class="state-card">This flow has no exercises.</p>
         <div v-if="exercises.length" class="save-bar">
@@ -369,7 +420,14 @@ watch(
   gap: 0.5rem;
 }
 
-.exercise-item { display: flex; flex-direction: column; gap: 0.4rem; }
+.exercise-item { display: flex; flex-direction: column; gap: 0.4rem; border-radius: 14px; }
+.exercise-item.dragging { opacity: 0.5; }
+.exercise-item.drop-target { outline: 2px solid var(--accent); outline-offset: 2px; }
+.drag-handle { touch-action: none; cursor: grab; font-size: 1.35rem; line-height: 1; }
+.drag-handle:active { cursor: grabbing; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+.edit-dialog { margin: auto; width: min(90vw, 500px); max-height: 90dvh; padding: 0; border: 0; border-radius: 14px; background: var(--bg-surface); box-shadow: 0 12px 48px rgba(0, 0, 0, 0.3); }
+.edit-dialog::backdrop { background: rgba(0, 0, 0, 0.55); }
 .action-btn {
   min-width: 38px;
   min-height: 36px;
