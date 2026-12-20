@@ -18,7 +18,7 @@ function retryStartup() {
 }
 
 const showShell = computed(() => !!route.meta?.requiresAuth)
-const isImmersive = computed(() => route.name === 'coach-flow-run' && immersiveWorkout.value)
+const isImmersive = computed(() => route.name === 'coach-flow-detail' && immersiveWorkout.value)
 </script>
 
 <template>

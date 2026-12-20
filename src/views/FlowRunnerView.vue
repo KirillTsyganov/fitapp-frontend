@@ -11,6 +11,8 @@ import { immersiveWorkout } from '@/composables/useWorkoutPresentation.js'
 
 const TICK_MS = 200
 const COUNTDOWN_SECONDS = 3
+const props = defineProps({ embedded: { type: Boolean, default: false } })
+const emit = defineEmits(['exit'])
 
 const route = useRoute()
 const router = useRouter()
@@ -69,7 +71,7 @@ watch(
   async (id) => {
     loaded.value = false
     stop()
-    await getFlowById(id).catch(() => null)
+    if (!props.embedded) await getFlowById(id).catch(() => null)
     loaded.value = true
   },
   { immediate: true },
@@ -179,9 +181,12 @@ function stop() {
 }
 
 function exit() {
-  clearTimer()
-  router.push(`/flows/${flowId.value}`)
+  stop()
+  if (props.embedded) emit('exit')
+  else router.push(`/flows/${flowId.value}`)
 }
+
+defineExpose({ start })
 </script>
 
 <template>

@@ -3,6 +3,8 @@ import { ref, reactive, computed, watch, onMounted, onBeforeUnmount, nextTick } 
 import { useRoute, useRouter, RouterLink, onBeforeRouteLeave, onBeforeRouteUpdate } from 'vue-router'
 import { useCoach } from '@/composables/useCoach.js'
 import ExerciseRow from '@/components/ExerciseRow.vue'
+import TimerRing from '@/components/TimerRing.vue'
+import FlowRunnerView from '@/views/FlowRunnerView.vue'
 import { buildTimeline, formatClock, orderBlocks, workSecondsFor } from '@/utils/flowSteps.js'
 import { createFlowDraft, effectiveRoutine, isCoachOrder, isCoachPlan, moveFlowExercise, resetFlowOrder, updateExerciseDraft } from '@/utils/flowCustomization.js'
 
@@ -20,7 +22,8 @@ const saving = ref(false)
 const saveError = ref('')
 const saveMessage = ref('')
 const editingId = ref(null)
-const editorDialog = ref(null)
+const runner = ref(null)
+const workoutActive = ref(false)
 const draggingId = ref(null)
 const dropTargetId = ref(null)
 const reorderStatus = ref('')
@@ -56,21 +59,28 @@ function beforeUnload(event) {
 onMounted(() => window.addEventListener('beforeunload', beforeUnload))
 onBeforeUnmount(() => window.removeEventListener('beforeunload', beforeUnload))
 
-async function openEditor(exercise) {
+function openEditor(exercise) {
   editingId.value = exercise.sourceId
   editor.sets = exercise.sets
   editor.reps_or_duration = exercise.reps_or_duration
   editor.allocated_seconds = workSecondsFor(exercise)
   editorBaseline.value = JSON.stringify(editor)
   saveError.value = ''
-  await nextTick()
-  editorDialog.value?.showModal()
 }
 
 function closeEditor() {
-  editorDialog.value?.close()
   editingId.value = null
   saveError.value = ''
+}
+
+function canCloseExercise() {
+  return !editorDirty.value || window.confirm('Discard your unsaved exercise edits?')
+}
+
+function beginWorkout() {
+  if (hasUnsaved.value || saving.value) return
+  workoutActive.value = true
+  runner.value?.start()
 }
 
 function changeReps(event) {
@@ -220,16 +230,6 @@ const originalPositions = computed(() => {
 })
 const estimatedSeconds = computed(() => buildTimeline(routine.value?.blocks).totalSeconds)
 
-const createdLabel = computed(() =>
-  activeFlow.value
-    ? new Date(activeFlow.value.created_at).toLocaleDateString(undefined, {
-        year: 'numeric',
-        month: 'short',
-        day: 'numeric',
-      })
-    : '',
-)
-
 watch(
   () => route.params.id,
   async (id) => {
@@ -250,7 +250,7 @@ watch(
 </script>
 
 <template>
-  <div class="detail-page">
+  <div v-show="!workoutActive" class="detail-page">
     <main class="detail-main">
       <div v-if="loading || deleting" class="state-card">{{ deleting ? 'Deleting flow…' : 'Loading flow...' }}</div>
 
@@ -261,57 +261,62 @@ watch(
 
       <template v-else>
         <header class="header">
-          <div class="header-row">
-            <h1 class="title">{{ activeFlow.name }}</h1>
-            <button type="button" class="btn-delete" :disabled="deleting" @click="confirmDelete">Delete</button>
-          </div>
+          <details class="routine-details">
+            <summary><h1 class="title">{{ activeFlow.name }}</h1><span aria-hidden="true" class="chevron">⌄</span></summary>
+            <div class="routine-description">
+              <p v-if="routine?.workout_summary">{{ routine.workout_summary }}</p>
+              <p v-if="activeFlow.target_focus"><strong>Focus:</strong> {{ activeFlow.target_focus }}</p>
+              <p>Original target: {{ activeFlow.duration_minutes }} min</p>
+            </div>
+          </details>
           <p v-if="deleteError" class="delete-error" role="alert">{{ deleteError }}</p>
-          <div class="badges">
-            <span class="badge">{{ activeFlow.duration_minutes }} min target</span>
-            <span class="badge focus">{{ activeFlow.target_focus }}</span>
-            <span class="badge muted">{{ createdLabel }}</span>
-          </div>
-          <p v-if="routine?.workout_summary" class="summary"><strong>Coach's original plan:</strong> {{ routine.workout_summary }}</p>
-          <p v-if="exercises.length" class="plan-time">Estimated workout: {{ formatClock(estimatedSeconds) }} · Original target: {{ activeFlow.duration_minutes }} min</p>
         </header>
-
-        <div v-if="exercises.length" class="order-controls">
-          <p class="edit-hint">Press and drag the grip to reorder exercises. Moving across sections changes their circuit or linear grouping. Keyboard: focus the grip and use the up or down arrow key.</p>
-          <button type="button" class="btn-secondary" :disabled="saving || !!editingId || isCoachOrder(activeFlow, draft)" @click="resetOrder">Reset order to coach's</button>
+        <div class="clock">
+          <TimerRing :progress="0" color="var(--highlight)" size="240px">
+            <div class="ring-time">{{ formatClock(estimatedSeconds) }}</div>
+            <div class="ring-sub">total time</div>
+          </TimerRing>
+          <button v-if="exercises.length" type="button" class="btn-primary begin" :disabled="hasUnsaved || !!editingId || saving" @click="beginWorkout">Begin Workout</button>
+          <p v-if="hasUnsaved || editingId" class="edit-hint">Apply or cancel the editor and save changes before starting.</p>
         </div>
+        <h2 v-if="exercises.length" class="exercises-title">Exercises</h2>
         <p class="sr-only" role="status" aria-live="polite">{{ reorderStatus }}</p>
         <p v-if="saveError && !editingId" class="delete-error" role="alert">{{ saveError }}</p>
         <p v-if="saveMessage" class="save-message" role="status">{{ saveMessage }}</p>
 
         <div class="exercises">
           <div v-for="({ block, exercise }, index) in exercises" :key="exercise.sourceId" class="exercise-item" :data-exercise-id="exercise.sourceId" :class="{ dragging: draggingId === exercise.sourceId, 'drop-target': draggingId && dropTargetId === exercise.sourceId && draggingId !== exercise.sourceId }">
-            <ExerciseRow :exercise="exercise" :block-name="block.block_name" :block-structure="block.structure" :original-position="originalPositions[exercise.sourceId]" :current-position="index + 1">
+            <ExerciseRow :exercise="exercise" :block-name="block.block_name" :block-structure="block.structure" :original-position="originalPositions[exercise.sourceId]" :current-position="index + 1" :can-close="canCloseExercise" @close="closeEditor">
               <template #actions>
                 <span v-if="draft?.edits[exercise.sourceId] || exercise.originalBlockName !== block.block_name || originalPositions[exercise.sourceId] !== index + 1" class="edited-badge">Changed</span>
                 <button type="button" class="action-btn drag-handle" :aria-label="`Reorder ${exercise.name}, position ${index + 1} of ${exercises.length}. Use up and down arrow keys.`" :disabled="saving || !!editingId || exercises.length < 2" @pointerdown.stop.prevent="startDrag($event, exercise.sourceId)" @pointermove="dragOver" @pointerup="endDrag" @pointercancel="endDrag($event, true)" @lostpointercapture="endDrag($event, true)" @keydown.up.prevent="keyboardMove(index, -1, $event)" @keydown.down.prevent="keyboardMove(index, 1, $event)"><span aria-hidden="true">⠿</span></button>
-                <button type="button" class="action-btn" :aria-label="`Edit ${exercise.name}`" :disabled="saving || !!editingId" @click="openEditor(exercise)">Edit</button>
+              </template>
+              <template #details-actions>
+                <button v-if="editingId !== exercise.sourceId" type="button" class="btn-secondary" :disabled="saving" @click="openEditor(exercise)">Edit exercise</button>
+                <form v-if="editingId === exercise.sourceId && editingEntry" class="edit-panel" @submit.prevent="applyEditor(editingEntry.exercise)">
+                  <h2 id="edit-title">Edit {{ editingEntry.exercise.name }}</h2>
+                  <p>Coach suggested: {{ editingEntry.exercise.original.sets }} × {{ editingEntry.exercise.original.reps_or_duration }} · {{ workSecondsFor(editingEntry.exercise.original) }}s per set</p>
+                  <p v-if="editingEntry.block.structure === 'circuit'">Sets determine how many circuit rounds include this exercise.</p>
+                  <p v-if="saveError" class="delete-error" role="alert">{{ saveError }}</p>
+                  <label>Sets / rounds <input v-model.number="editor.sets" type="number" min="1" max="50" step="1" required /></label>
+                  <label v-if="editorReps !== null">Repetitions per set <input :value="editorReps" type="number" min="1" max="500" step="1" required @input="changeReps" /></label>
+                  <label>Reps or duration description <input v-model="editor.reps_or_duration" type="text" maxlength="100" required placeholder="e.g. 10 reps or 30s per side" /></label>
+                  <label>Active seconds per set <input v-model.number="editor.allocated_seconds" type="number" min="1" max="1800" step="1" required /></label>
+                  <div class="edit-actions">
+                    <button type="submit" class="btn-primary">Apply</button>
+                    <button type="button" class="btn-secondary" @click="useSuggestion(editingEntry.exercise)">Use coach suggestion</button>
+                    <button type="button" class="btn-secondary" @click="closeEditor">Cancel</button>
+                  </div>
+                </form>
               </template>
             </ExerciseRow>
           </div>
         </div>
 
-        <dialog ref="editorDialog" class="edit-dialog" aria-labelledby="edit-title" @cancel.prevent="closeEditor">
-            <form v-if="editingEntry" class="edit-panel" @submit.prevent="applyEditor(editingEntry.exercise)">
-              <h2 id="edit-title">Edit {{ editingEntry.exercise.name }}</h2>
-              <p>Coach suggested: {{ editingEntry.exercise.original.sets }} × {{ editingEntry.exercise.original.reps_or_duration }} · {{ workSecondsFor(editingEntry.exercise.original) }}s per set</p>
-              <p v-if="editingEntry.block.structure === 'circuit'">Sets determine how many circuit rounds include this exercise.</p>
-              <p v-if="saveError" class="delete-error" role="alert">{{ saveError }}</p>
-              <label>Sets / rounds <input v-model.number="editor.sets" type="number" min="1" max="50" step="1" required /></label>
-              <label v-if="editorReps !== null">Repetitions per set <input :value="editorReps" type="number" min="1" max="500" step="1" required @input="changeReps" /></label>
-              <label>Reps or duration description <input v-model="editor.reps_or_duration" type="text" maxlength="100" required placeholder="e.g. 10 reps or 30s per side" /></label>
-              <label>Active seconds per set <input v-model.number="editor.allocated_seconds" type="number" min="1" max="1800" step="1" required /></label>
-              <div class="edit-actions">
-                <button type="submit" class="btn-primary">Apply</button>
-                <button type="button" class="btn-secondary" @click="useSuggestion(editingEntry.exercise)">Use coach suggestion</button>
-                <button type="button" class="btn-secondary" @click="closeEditor">Cancel</button>
-              </div>
-            </form>
-        </dialog>
+        <div v-if="exercises.length" class="order-controls">
+          <p class="edit-hint">Press and drag the grip to reorder exercises. Moving across sections changes their circuit or linear grouping. Keyboard: focus the grip and use the up or down arrow key.</p>
+          <button type="button" class="btn-secondary" :disabled="saving || !!editingId || isCoachOrder(activeFlow, draft)" @click="resetOrder">Reset order to coach's</button>
+        </div>
 
         <p v-if="!exercises.length" class="state-card">This flow has no exercises.</p>
         <div v-if="exercises.length" class="save-bar">
@@ -320,17 +325,28 @@ watch(
           <button v-if="dirty || (activeFlow.customization && !isCoachPlan(activeFlow))" type="button" class="btn-secondary" :disabled="saving" @click="resetToCoach">Restore coach's full plan</button>
           <button v-if="saveError" type="button" class="btn-secondary" :disabled="saving" @click="reloadSaved">Reload saved flow</button>
         </div>
-        <p v-if="hasUnsaved || editingId" class="edit-hint">Apply or cancel the editor and save changes before starting.</p>
         <div class="toolbar">
           <RouterLink to="/flows" class="btn-secondary">← Back to Library</RouterLink>
-          <button v-if="exercises.length" type="button" class="btn-primary" :disabled="hasUnsaved || !!editingId || saving" @click="router.push(`/flows/${activeFlow.id}/run`)">Start Workout</button>
+          <button type="button" class="btn-delete" :disabled="deleting" @click="confirmDelete">Delete flow</button>
         </div>
       </template>
     </main>
   </div>
+  <FlowRunnerView v-if="!loading && activeFlow" v-show="workoutActive" ref="runner" embedded @exit="workoutActive = false" />
 </template>
 
 <style scoped>
+.routine-details summary { display:flex; align-items:center; gap:.5rem; padding:.6rem 0; cursor:pointer; list-style:none; }
+.routine-details summary::-webkit-details-marker { display:none; }
+.chevron { color:var(--text-muted); font-size:1.2rem; }
+.routine-details[open] .chevron { transform:rotate(180deg); }
+.routine-description { display:flex; flex-direction:column; gap:.5rem; color:var(--text-muted); line-height:1.5; padding:.5rem 0; }
+.clock { display:flex; flex-direction:column; align-items:center; gap:1.1rem; text-align:center; }
+.ring-time { font-size:3.5rem; font-weight:700; letter-spacing:-.03em; line-height:1; font-variant-numeric:tabular-nums; }
+.ring-sub { font-size:.72rem; color:var(--text-muted); text-transform:uppercase; letter-spacing:.08em; }
+.begin { padding:.8rem 1.75rem !important; font-size:.95rem !important; }
+.exercises-title { font-size:1rem; margin-bottom:-1rem; }
+
 .detail-page {
   min-height: 100vh;
   background: var(--bg);
@@ -364,13 +380,6 @@ watch(
   gap: 0.6rem;
 }
 
-.header-row {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 1rem;
-}
-
 .btn-delete {
   flex-shrink: 0;
   padding: 0.5rem 0.8rem;
@@ -393,41 +402,10 @@ watch(
   letter-spacing: -0.02em;
 }
 
-.badges {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.4rem;
-}
-
-.badge {
-  padding: 0.15rem 0.65rem;
-  border-radius: 20px;
-  font-size: 0.78rem;
-  font-weight: 600;
-  background: var(--accent-glow);
-  color: var(--accent-strong);
-}
-
-.badge.focus {
-  text-transform: capitalize;
-}
-
-.badge.muted {
-  background: var(--bg-muted);
-  color: var(--text-muted);
-  font-weight: 500;
-}
-
-.summary {
-  font-size: 0.92rem;
-  color: var(--text);
-}
-
-.plan-time, .edit-hint { color: var(--text-muted); font-size: 0.85rem; }
+.edit-hint { color: var(--text-muted); font-size: 0.85rem; }
 .order-controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; }
 .order-controls .edit-hint { flex: 1 1 300px; }
 .save-message { color: var(--success); font-size: 0.9rem; }
-.summary strong { font-weight: 700; }
 
 .exercises {
   display: flex;
@@ -441,8 +419,6 @@ watch(
 .drag-handle { touch-action: none; cursor: grab; font-size: 1.35rem; line-height: 1; }
 .drag-handle:active { cursor: grabbing; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
-.edit-dialog { margin: auto; width: min(90vw, 500px); max-height: 90dvh; padding: 0; border: 0; border-radius: 14px; background: var(--bg-surface); box-shadow: 0 12px 48px rgba(0, 0, 0, 0.3); }
-.edit-dialog::backdrop { background: rgba(0, 0, 0, 0.55); }
 .action-btn {
   min-width: 38px;
   min-height: 36px;

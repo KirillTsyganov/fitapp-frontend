@@ -39,8 +39,7 @@ const router = createRouter({
     {
       path: '/flows/:id/run',
       name: 'coach-flow-run',
-      component: () => import('@/views/FlowRunnerView.vue'),
-      meta: { requiresAuth: true },
+      redirect: (to) => ({ name: 'coach-flow-detail', params: { id: to.params.id } }),
     },
     // Legacy Timed Sequences paths, kept so old bookmarks and history entries land on My Flows.
     { path: '/sequences', redirect: '/flows' },
