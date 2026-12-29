@@ -13,6 +13,8 @@ export default defineConfig(({ mode }) => ({
     VitePWA({
       registerType: 'autoUpdate',
       includeAssets: ['favicon.svg'],
+      // Google sign-in is a page navigation to /api; never answer it with the cached app shell.
+      workbox: { navigateFallbackDenylist: [/^\/api\//] },
       manifest: {
         name: 'Quokka',
         short_name: 'Quokka',

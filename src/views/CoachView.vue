@@ -208,6 +208,7 @@ function newChat() {
   display: flex;
   flex-direction: column;
   height: 100vh;
+  height: 100dvh; /* keep the composer above mobile browser toolbars */
   max-width: 680px;
   margin: 0 auto;
   padding: 1.5rem 1rem 1rem;
@@ -217,6 +218,7 @@ function newChat() {
 @media (max-width: 768px) {
   .coach-page {
     height: calc(100vh - 56px);
+    height: calc(100dvh - 56px);
   }
 }
 

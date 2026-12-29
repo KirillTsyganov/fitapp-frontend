@@ -8,6 +8,7 @@ import TimerRing from '@/components/TimerRing.vue'
 import StickmanPlayer from '@/components/StickmanPlayer.vue'
 import { getWorkoutPose } from '@/utils/poseLookup.js'
 import { immersiveWorkout } from '@/composables/useWorkoutPresentation.js'
+import { createWakeLock } from '@/utils/wakeLock.js'
 
 const TICK_MS = 200
 const COUNTDOWN_SECONDS = 3
@@ -28,6 +29,9 @@ const isComplete = ref(false)
 const muted = ref(false)
 
 watch(isRunning, (running) => { immersiveWorkout.value = running }, { flush: 'sync' })
+
+const wakeLock = createWakeLock()
+watch(() => isRunning.value && !isPaused.value, (active) => { active ? wakeLock.enable() : wakeLock.disable() })
 
 // One wall-clock timeline: step and time-left are derived from elapsed time, so throttled tabs catch up.
 let timerId = null
@@ -79,6 +83,7 @@ watch(
 
 onUnmounted(() => {
   immersiveWorkout.value = false
+  wakeLock.disable()
   clearTimer()
   audioCtx?.close()
 })

@@ -1,9 +1,10 @@
 <script setup>
 import { onMounted } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { checkAuthStatus } from '@/composables/useAuth.js'
 
 const router = useRouter()
+const route = useRoute()
 const API_URL = import.meta.env.VITE_API_URL ?? ''
 
 onMounted(async () => {
@@ -25,6 +26,8 @@ onMounted(async () => {
         <h1>Quokka</h1>
         <p class="tagline">Intentional movement and guided training flows.</p>
       </div>
+
+      <p v-if="route.query.error" class="login-error" role="alert">Google sign-in did not complete. Please try again.</p>
 
       <a :href="`${API_URL}/api/auth/google`" class="google-btn">
         <span class="google-chip">
@@ -99,6 +102,12 @@ h1 {
 .tagline {
   color: var(--text-secondary);
   font-size: 1rem;
+}
+
+.login-error {
+  color: var(--error);
+  font-size: 0.9rem;
+  text-align: center;
 }
 
 .google-btn {
