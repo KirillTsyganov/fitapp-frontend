@@ -67,7 +67,7 @@ function close() {
               <dd>{{ blockName }}<template v-if="blockStructure === 'circuit'"> · Circuit</template></dd>
             </div>
             <div v-if="exercise.original" class="section">
-              <dt>Coach's original suggestion</dt>
+              <dt>Original plan</dt>
               <dd>{{ exercise.original.sets }} × {{ exercise.original.reps_or_duration }} · {{ workSecondsFor(exercise.original) }}s per set</dd>
               <dd>Original position: {{ originalPosition }}<template v-if="currentPosition !== originalPosition"> · now {{ currentPosition }}</template></dd>
               <dd v-if="exercise.originalBlockName !== blockName">Originally in {{ exercise.originalBlockName }}</dd>

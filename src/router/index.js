@@ -16,7 +16,7 @@ const router = createRouter({
     },
     // Retire the daily target tracker while preserving links from older versions.
     { path: '/', redirect: '/coach' },
-    { path: '/progress', redirect: '/flows' },
+    { path: '/progress', redirect: '/body' },
     { path: '/settings', redirect: '/coach' },
     {
       path: '/coach',
@@ -46,6 +46,18 @@ const router = createRouter({
     { path: '/flow', redirect: '/flows' },
     { path: '/flow/:id', redirect: '/flows' },
     { path: '/pose-sandbox', redirect: '/movement-library' },
+    {
+      path: '/body',
+      name: 'body',
+      component: () => import('@/views/BodyView.vue'),
+      meta: { requiresAuth: true },
+    },
+    {
+      path: '/exercise',
+      name: 'single-exercise',
+      component: () => import('@/views/SingleExerciseView.vue'),
+      meta: { requiresAuth: true },
+    },
     {
       path: '/movement-library',
       name: 'movement-library',

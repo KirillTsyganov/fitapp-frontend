@@ -53,7 +53,10 @@ onMounted(() => {
     <main class="library-main">
       <div class="page-header">
         <h1 class="page-title">My Flows</h1>
-        <RouterLink to="/coach" class="btn-new">+ New Flow</RouterLink>
+        <div class="header-actions">
+          <RouterLink to="/exercise" class="btn-single">+ Exercise</RouterLink>
+          <RouterLink to="/coach" class="btn-new">+ New Flow</RouterLink>
+        </div>
       </div>
 
       <div v-if="savedFlows.length" class="filters">
@@ -129,6 +132,20 @@ onMounted(() => {
   font-size: 1.35rem;
   font-weight: 600;
   letter-spacing: 0;
+}
+
+.header-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+
+.btn-single {
+  padding: 0.5rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg-surface);
+  color: var(--text);
+  font-size: 0.88rem;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
 }
 
 .btn-new {

@@ -1,5 +1,6 @@
 <script setup>
 import { ref, computed, watch, nextTick, onBeforeUnmount } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { useCoach } from '@/composables/useCoach.js'
 import FlowCardPreview from '@/components/FlowCardPreview.vue'
 
@@ -27,7 +28,11 @@ const GENERATION_STEPS = [
 const { chatMessages, isLoading, isGeneratingFlow, errorMessage, sendMessage, generateAndSaveFlow, saveRoutine, resetChat } =
   useCoach()
 
-const input = ref('')
+const route = useRoute()
+const router = useRouter()
+// Other pages can prefill a question; the user still decides to send it.
+const input = ref(String(route.query.ask ?? '').slice(0, 2000))
+if (route.query.ask) router.replace({ name: 'coach' })
 const feedEnd = ref(null)
 const selectedStructure = ref(null)
 const generatingId = ref(null)

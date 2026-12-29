@@ -50,11 +50,20 @@ function closeMenu() {
       <RouterLink
         to="/flows"
         class="nav-link"
-        :class="{ active: ['coach-flows', 'coach-flow-detail', 'coach-flow-run'].includes(route.name) }"
+        :class="{ active: ['coach-flows', 'coach-flow-detail', 'coach-flow-run', 'single-exercise'].includes(route.name) }"
         @click="closeMenu"
       >
         <NavIcon name="flows" />
         My Flows
+      </RouterLink>
+      <RouterLink
+        to="/body"
+        class="nav-link"
+        :class="{ active: route.name === 'body' }"
+        @click="closeMenu"
+      >
+        <NavIcon name="progress" />
+        Body
       </RouterLink>
       <RouterLink
         to="/movement-library"

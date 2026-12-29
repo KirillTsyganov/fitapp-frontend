@@ -26,7 +26,7 @@ const isInline = computed(() => props.variant === 'inline')
       {{ flow.routine_data.workout_summary }}
     </p>
     <div class="card-bottom">
-      <span class="meta">{{ blocks.length }} blocks · {{ exerciseCount }} exercises</span>
+      <span class="meta">{{ exerciseCount === 1 ? '1 exercise' : `${blocks.length} ${blocks.length === 1 ? 'block' : 'blocks'} · ${exerciseCount} exercises` }}</span>
       <span class="cta">{{ isInline ? `View & Start Flow: ${flow.name} →` : 'Open →' }}</span>
     </div>
   </RouterLink>

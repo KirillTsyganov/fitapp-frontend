@@ -188,16 +188,16 @@ async function reloadSaved() {
 
 function resetOrder() {
   if (!draft.value || saving.value || editingId.value || isCoachOrder(activeFlow.value, draft.value)) return
-  if (!window.confirm('Restore the coach’s original exercise order and sections? Your exercise settings will stay unchanged.')) return
+  if (!window.confirm('Restore the original exercise order and sections? Your exercise settings will stay unchanged.')) return
   draft.value = resetFlowOrder(activeFlow.value, draft.value)
   saveError.value = ''
   saveMessage.value = dirty.value
-    ? 'Coach’s order restored. Save changes to keep it.'
-    : 'Coach’s order restored.'
+    ? 'Original order restored. Save changes to keep it.'
+    : 'Original order restored.'
 }
 
 function resetToCoach() {
-  if (!window.confirm('Restore the coach’s original order and suggestions? Save to keep the reset.')) return
+  if (!window.confirm('Restore the original order and exercise settings? Save to keep the reset.')) return
   draft.value = createFlowDraft({ ...activeFlow.value, customization: null })
   editingId.value = null
   saveError.value = ''
@@ -295,7 +295,7 @@ watch(
                 <button v-if="editingId !== exercise.sourceId" type="button" class="btn-secondary" :disabled="saving" @click="openEditor(exercise)">Edit exercise</button>
                 <form v-if="editingId === exercise.sourceId && editingEntry" class="edit-panel" @submit.prevent="applyEditor(editingEntry.exercise)">
                   <h2 id="edit-title">Edit {{ editingEntry.exercise.name }}</h2>
-                  <p>Coach suggested: {{ editingEntry.exercise.original.sets }} × {{ editingEntry.exercise.original.reps_or_duration }} · {{ workSecondsFor(editingEntry.exercise.original) }}s per set</p>
+                  <p>Original: {{ editingEntry.exercise.original.sets }} × {{ editingEntry.exercise.original.reps_or_duration }} · {{ workSecondsFor(editingEntry.exercise.original) }}s per set</p>
                   <p v-if="editingEntry.block.structure === 'circuit'">Sets determine how many circuit rounds include this exercise.</p>
                   <p v-if="saveError" class="delete-error" role="alert">{{ saveError }}</p>
                   <label>Sets / rounds <input v-model.number="editor.sets" type="number" min="1" max="50" step="1" required /></label>
@@ -304,7 +304,7 @@ watch(
                   <label>Active seconds per set <input v-model.number="editor.allocated_seconds" type="number" min="1" max="1800" step="1" required /></label>
                   <div class="edit-actions">
                     <button type="submit" class="btn-primary">Apply</button>
-                    <button type="button" class="btn-secondary" @click="useSuggestion(editingEntry.exercise)">Use coach suggestion</button>
+                    <button type="button" class="btn-secondary" @click="useSuggestion(editingEntry.exercise)">Use original</button>
                     <button type="button" class="btn-secondary" @click="closeEditor">Cancel</button>
                   </div>
                 </form>
@@ -313,16 +313,16 @@ watch(
           </div>
         </div>
 
-        <div v-if="exercises.length" class="order-controls">
+        <div v-if="exercises.length > 1" class="order-controls">
           <p class="edit-hint">Press and drag the grip to reorder exercises. Moving across sections changes their circuit or linear grouping. Keyboard: focus the grip and use the up or down arrow key.</p>
-          <button type="button" class="btn-secondary" :disabled="saving || !!editingId || isCoachOrder(activeFlow, draft)" @click="resetOrder">Reset order to coach's</button>
+          <button type="button" class="btn-secondary" :disabled="saving || !!editingId || isCoachOrder(activeFlow, draft)" @click="resetOrder">Reset to original order</button>
         </div>
 
         <p v-if="!exercises.length" class="state-card">This flow has no exercises.</p>
         <div v-if="exercises.length" class="save-bar">
           <span v-if="dirty" class="edit-hint">Unsaved changes</span>
           <button v-if="dirty" type="button" class="btn-primary" :disabled="saving || !!editingId" @click="saveChanges">{{ saving ? 'Saving…' : 'Save changes' }}</button>
-          <button v-if="dirty || (activeFlow.customization && !isCoachPlan(activeFlow))" type="button" class="btn-secondary" :disabled="saving" @click="resetToCoach">Restore coach's full plan</button>
+          <button v-if="dirty || (activeFlow.customization && !isCoachPlan(activeFlow))" type="button" class="btn-secondary" :disabled="saving" @click="resetToCoach">Restore original plan</button>
           <button v-if="saveError" type="button" class="btn-secondary" :disabled="saving" @click="reloadSaved">Reload saved flow</button>
         </div>
         <div class="toolbar">
