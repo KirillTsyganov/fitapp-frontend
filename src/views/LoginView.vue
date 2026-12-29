@@ -6,6 +6,7 @@ import { checkAuthStatus } from '@/composables/useAuth.js'
 const router = useRouter()
 const route = useRoute()
 const API_URL = import.meta.env.VITE_API_URL ?? ''
+const isDev = import.meta.env.DEV // the backend also requires DEV_LOGIN=1
 
 onMounted(async () => {
   const authenticated = await checkAuthStatus()
@@ -52,6 +53,7 @@ onMounted(async () => {
         </span>
         Continue with Google
       </a>
+      <a v-if="isDev" :href="`${API_URL}/api/auth/dev`" class="dev-login">Local dev sign-in</a>
     </div>
   </div>
 </template>
@@ -135,6 +137,11 @@ h1 {
 
 .google-btn:active {
   transform: translateY(0);
+}
+
+.dev-login {
+  color: var(--text-secondary);
+  font-size: 0.85rem;
 }
 
 .google-chip {

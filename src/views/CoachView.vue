@@ -32,6 +32,8 @@ const generatingId = ref(null)
 const stepIndex = ref(0)
 let stepTimer = null
 
+// Every coach reply can suggest a routine; only the newest offer stays on screen.
+const latestCoachId = computed(() => chatMessages.value.findLast((m) => m.role === 'coach')?.id)
 const lastMessage = computed(() => chatMessages.value[chatMessages.value.length - 1] ?? null)
 
 const showChips = computed(() => {
@@ -56,7 +58,7 @@ watch(isGeneratingFlow, (active) => {
 onBeforeUnmount(() => clearInterval(stepTimer))
 
 watch(
-  [() => chatMessages.value.length, isLoading, isGeneratingFlow],
+  [() => chatMessages.value.length, isLoading, isGeneratingFlow, generatingId, errorMessage],
   async () => {
     await nextTick()
     feedEnd.value?.scrollIntoView({ behavior: 'smooth', block: 'end' })
@@ -120,7 +122,7 @@ function newChat() {
     <header class="coach-header">
       <div>
         <h1 class="page-title">AI Coach</h1>
-        <p class="page-sub">Tell me how you feel and what you want to train.</p>
+        <p class="page-sub">Ask about training, muscles, mobility or how your body feels.</p>
       </div>
       <button v-if="chatMessages.length" class="btn-ghost" :disabled="busy" @click="newChat">New chat</button>
     </header>
@@ -140,7 +142,7 @@ function newChat() {
           <FlowCardPreview :flow="msg.created_flow" variant="inline" />
         </div>
 
-        <div v-else-if="msg.role === 'coach' && msg.suggested_flow" class="confirm-card">
+        <div v-else-if="msg.suggested_flow && (msg.id === latestCoachId || msg.id === generatingId)" class="confirm-card">
           <template v-if="generatingId === msg.id">
             <div class="generating" role="status" aria-live="polite">
               <span class="spinner" />
@@ -152,12 +154,12 @@ function newChat() {
           </template>
           <template v-else>
             <div class="confirm-text">
-              Target: {{ msg.suggested_flow.focus }} • Target:
+              Routine idea: {{ msg.suggested_flow.focus }} •
               {{ selectedMinutes ?? msg.suggested_flow.estimated_minutes }} min
               <template v-if="selectedStructure"> • {{ selectedStructure }}</template>
             </div>
             <button class="btn-primary" :disabled="busy" @click="generate(msg)">
-              Generate &amp; Save This Flow
+              Create this routine
             </button>
           </template>
         </div>

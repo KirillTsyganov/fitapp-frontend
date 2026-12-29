@@ -21,5 +21,10 @@
   },
   "engines": {
     "node": "^22.18.0 || >=24.12.0"
+  },
+  "overrides": {
+    "workbox-build": {
+      "glob": "^15.0.19"
+    }
   }
 }
