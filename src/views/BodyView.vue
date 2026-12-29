@@ -139,6 +139,15 @@ const entryMinutes = (entry) => Math.max(1, Math.round(entry.elapsed_seconds / 6
       <p v-else-if="!body" class="muted">Loading your training…</p>
 
       <template v-if="body">
+        <section v-if="!body.recent.length" class="card" aria-label="Get started">
+          <h2>Let’s get moving</h2>
+          <p>Do a routine, or log training you did elsewhere, and your body balance builds up here.</p>
+          <div class="actions">
+            <RouterLink to="/coach" class="btn primary">Talk to the coach</RouterLink>
+            <RouterLink to="/flows" class="btn">My flows</RouterLink>
+          </div>
+        </section>
+
         <section v-if="suggestion.length" class="card" aria-label="Suggestion">
           <p>{{ areaList(suggestion) }} {{ suggestion.length > 1 ? 'have' : 'has' }} had little attention in the last 28 days.</p>
           <div><RouterLink :to="askCoach" class="btn">Ask the coach for a routine</RouterLink></div>
@@ -164,10 +173,9 @@ const entryMinutes = (entry) => Math.max(1, Math.round(entry.elapsed_seconds / 6
           <p v-if="!body.balance_known" class="muted">After three sessions in 28 days, areas that need attention are pointed out here.</p>
         </section>
 
-        <section class="card" aria-label="Recent training">
+        <section v-if="body.recent.length" class="card" aria-label="Recent training">
           <h2>Recent training</h2>
-          <p v-if="!body.recent.length" class="muted">Nothing yet. Finish a flow or log training you did elsewhere.</p>
-          <ul v-else class="recent">
+          <ul class="recent">
             <li v-for="entry in body.recent" :key="entry.id">
               <div class="entry">
                 <strong>{{ entry.name }}</strong>
@@ -189,7 +197,7 @@ const entryMinutes = (entry) => Math.max(1, Math.round(entry.elapsed_seconds / 6
 .period { padding: 0.3rem 0.7rem; font-size: 0.8rem; }
 .areas, .recent { display: flex; flex-direction: column; gap: 0.6rem; padding: 0; list-style: none; }
 .areas li { display: grid; grid-template-columns: 6rem 1fr 4.5rem 5.5rem; align-items: center; gap: 0.6rem; font-size: 0.9rem; }
-.track { height: 8px; border-radius: 6px; background: var(--bg-soft); overflow: hidden; }
+.track { height: 8px; border-radius: 6px; background: var(--surface-soft); overflow: hidden; }
 .fill { display: block; height: 100%; border-radius: 6px; background: var(--accent); }
 .value, .last { text-align: right; font-variant-numeric: tabular-nums; }
 .recent li { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; padding-top: 0.6rem; border-top: 1px solid var(--border); }

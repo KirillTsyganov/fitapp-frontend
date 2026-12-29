@@ -129,19 +129,19 @@ onBeforeUnmount(() => {
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
-  background: color-mix(in srgb, var(--bg-surface) 94%, transparent);
+  background: color-mix(in srgb, var(--surface) 94%, transparent);
   border: 1px solid var(--border);
 }
 .btn-delete, .btn-close {
   padding: 0.6rem 0.9rem;
   border: 1px solid var(--border);
   border-radius: 9px;
-  background: var(--bg-surface);
+  background: var(--surface);
   color: #a52b2b;
   font: inherit;
   cursor: pointer;
 }
-.btn-close { color: var(--text); font-size: 1.15rem; line-height: 1; }
+.btn-close { color: var(--text-primary); font-size: 1.15rem; line-height: 1; }
 .btn-delete:hover:not(:disabled) { border-color: #a52b2b; }
 .btn-delete:focus-visible, .btn-close:focus-visible { outline: 2px solid #a52b2b; outline-offset: 2px; }
 button:disabled { opacity: 0.6; cursor: wait; }

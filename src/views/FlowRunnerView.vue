@@ -1,8 +1,8 @@
 <script setup>
 import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
-import { useRoute, useRouter, RouterLink, onBeforeRouteLeave, onBeforeRouteUpdate } from 'vue-router'
+import { onBeforeRouteLeave, onBeforeRouteUpdate } from 'vue-router'
 import { useCoach } from '@/composables/useCoach.js'
-import { buildTimeline, formatClock, orderBlocks } from '@/utils/flowSteps.js'
+import { buildTimeline, formatClock } from '@/utils/flowSteps.js'
 import { effectiveRoutine } from '@/utils/flowCustomization.js'
 import TimerRing from '@/components/TimerRing.vue'
 import StickmanPlayer from '@/components/StickmanPlayer.vue'
@@ -14,14 +14,11 @@ import { recordWorkout } from '@/composables/useWorkoutLog.js'
 
 const TICK_MS = 200
 const COUNTDOWN_SECONDS = 3
-const props = defineProps({ embedded: { type: Boolean, default: false } })
 const emit = defineEmits(['exit'])
 
-const route = useRoute()
-const router = useRouter()
-const { activeFlow, getFlowById } = useCoach()
+// Lives inside the flow page, which loads the flow and calls start().
+const { activeFlow } = useCoach()
 
-const loaded = ref(false)
 const index = ref(0)
 const timeLeft = ref(0)
 const elapsed = ref(0)
@@ -45,10 +42,8 @@ let audioCtx = null
 let skippedSeconds = 0
 let skippedSets = new Set()
 
-const flowId = computed(() => route.params.id)
 const routine = computed(() => effectiveRoutine(activeFlow.value))
 const timeline = computed(() => buildTimeline(routine.value?.blocks))
-const overview = computed(() => orderBlocks(routine.value?.blocks).flatMap((block) => block.exercises))
 const steps = computed(() => timeline.value.steps)
 const totalSeconds = computed(() => timeline.value.totalSeconds)
 const step = computed(() => steps.value[index.value] ?? null)
@@ -76,16 +71,7 @@ const setLabel = computed(() => {
     : `Set ${s.set} of ${s.totalSets}`
 })
 
-watch(
-  flowId,
-  async (id) => {
-    loaded.value = false
-    stop()
-    if (!props.embedded) await getFlowById(id).catch(() => null)
-    loaded.value = true
-  },
-  { immediate: true },
-)
+watch(() => activeFlow.value?.id, stop)
 
 function beforeUnload(event) {
   if (isRunning.value) {
@@ -238,8 +224,7 @@ function stop() {
 function exit() {
   if (!confirmStop()) return
   stop()
-  if (props.embedded) emit('exit')
-  else router.push(`/flows/${flowId.value}`)
+  emit('exit')
 }
 
 defineExpose({ start })
@@ -247,16 +232,7 @@ defineExpose({ start })
 
 <template>
   <div class="runner-page" :class="{ 'runner-page-active': isRunning }">
-    <div v-if="!loaded" class="runner-state">
-      <p class="state-msg">Loading workout...</p>
-    </div>
-
-    <div v-else-if="!activeFlow || !steps.length" class="runner-state">
-      <p class="state-msg">{{ activeFlow ? 'This flow has no exercises.' : 'Flow not found.' }}</p>
-      <RouterLink to="/flows" class="btn-ghost">← Back to Library</RouterLink>
-    </div>
-
-    <div v-else-if="isComplete" class="runner-state">
+    <div v-if="isComplete" class="runner-state">
       <svg class="complete-icon" viewBox="0 0 24 24" width="48" height="48" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <circle cx="12" cy="12" r="10" />
         <path d="m7.5 12.5 3 3 6-6.5" />
@@ -270,14 +246,10 @@ defineExpose({ start })
       </div>
     </div>
 
-    <div v-else class="runner-content" :class="{ 'runner-content-active': isRunning, 'runner-content-rest': isRest }">
+    <div v-else-if="isRunning && step" class="runner-content runner-content-active" :class="{ 'runner-content-rest': isRest }">
       <div class="runner-header">
         <button class="btn-exit" aria-label="Exit workout" @click="exit">✕</button>
-        <div v-if="!isRunning" class="runner-title">
-          <h1 class="runner-name">{{ activeFlow.name }}</h1>
-          <span class="runner-progress">Hands-free · {{ formatClock(totalSeconds) }} total</span>
-        </div>
-        <details v-else class="runner-details">
+        <details class="runner-details">
           <summary>Exercise details</summary>
           <div class="details-panel">
             <h2>{{ isRest ? 'Rest' : step.exercise.name }}</h2>
@@ -303,45 +275,27 @@ defineExpose({ start })
         </button>
       </div>
 
-      <div v-if="isRunning" class="sr-only" aria-live="polite">{{ isRest ? `Rest. Up next: ${step.upNext}` : `${step.exercise.name}. ${setLabel}. ${step.exercise.reps_or_duration}` }}</div>
-      <div v-if="isRunning" class="overall-bar" role="progressbar" aria-label="Session progress" :aria-valuenow="Math.round(overallPct)" aria-valuemin="0" aria-valuemax="100">
+      <div class="sr-only" aria-live="polite">{{ isRest ? `Rest. Up next: ${step.upNext}` : `${step.exercise.name}. ${setLabel}. ${step.exercise.reps_or_duration}` }}</div>
+      <div class="overall-bar" role="progressbar" aria-label="Session progress" :aria-valuenow="Math.round(overallPct)" aria-valuemin="0" aria-valuemax="100">
         <div class="overall-fill" :style="{ width: overallPct + '%' }" />
       </div>
-      <h1 v-if="isRunning" class="exercise-title">{{ isRest ? 'Rest' : step.exercise.name }}</h1>
+      <h1 class="exercise-title">{{ isRest ? 'Rest' : step.exercise.name }}</h1>
 
       <div class="visual-stage">
-        <div v-if="isRunning && !isRest && poseMatch?.pose" class="animation-stage">
+        <div v-if="!isRest && poseMatch?.pose" class="animation-stage">
           <StickmanPlayer class="runner-anim" :pose-data="poseMatch.pose" :playing="!isPaused" size="var(--visual-size)" :aria-label="`Movement illustration for ${step.exercise.name}`" />
           <p v-if="poseMatch.fallback" class="fallback-note">No matching animation — see exercise details.</p>
         </div>
-        <TimerRing :progress="ringProgress" :color="isRest ? 'var(--timer-rest)' : 'var(--highlight)'" :active="isRunning && !isPaused" :size="isRunning ? 'var(--visual-size)' : '240px'">
-          <template v-if="!isRunning">
-            <div class="ring-time">{{ formatClock(totalSeconds) }}</div>
-            <div class="ring-sub">total time</div>
-          </template>
-          <template v-else>
-            <div :key="timeLeft" class="ring-time" :class="{ rest: isRest, pulse: isCountingDown }">{{ formatClock(timeLeft) }}</div>
-            <div class="ring-sub" :class="{ rest: isRest }">{{ isPaused ? 'paused' : isRest ? 'rest' : 'work' }}</div>
-          </template>
+        <TimerRing :progress="ringProgress" :color="isRest ? 'var(--timer-rest)' : 'var(--highlight)'" :active="!isPaused" size="var(--visual-size)">
+          <div :key="timeLeft" class="ring-time" :class="{ rest: isRest, pulse: isCountingDown }">{{ formatClock(timeLeft) }}</div>
+          <div class="ring-sub" :class="{ rest: isRest }">{{ isPaused ? 'paused' : isRest ? 'rest' : 'work' }}</div>
         </TimerRing>
       </div>
 
       <div class="controls">
-        <button v-if="!isRunning" class="btn-primary" @click="start">Begin Workout</button>
-        <template v-else>
-          <button class="btn-primary" @click="isPaused ? resume() : pause()">{{ isPaused ? 'Resume' : 'Pause' }}</button>
-          <button class="btn-secondary" :disabled="isPaused" @click="skip">Skip</button>
-        </template>
+        <button class="btn-primary" @click="isPaused ? resume() : pause()">{{ isPaused ? 'Resume' : 'Pause' }}</button>
+        <button class="btn-secondary" :disabled="isPaused" @click="skip">Skip</button>
       </div>
-      <section v-if="!isRunning && overview.length" class="overview" aria-label="Exercises in this flow">
-        <h2>Exercises</h2>
-        <ol>
-          <li v-for="exercise in overview" :key="exercise.sourceId">
-            <span>{{ exercise.name }}</span>
-            <span class="overview-dose">{{ exercise.sets }} × {{ exercise.reps_or_duration }}</span>
-          </li>
-        </ol>
-      </section>
     </div>
   </div>
 </template>
@@ -354,7 +308,7 @@ defineExpose({ start })
   align-items: center;
   justify-content: center;
   padding: 1.5rem 1rem;
-  background: var(--bg);
+  background: var(--bg-page);
 }
 
 .runner-page-active {
@@ -374,7 +328,7 @@ defineExpose({ start })
 }
 
 .state-msg {
-  color: var(--text-muted);
+  color: var(--text-secondary);
   font-size: 0.95rem;
 }
 
@@ -406,22 +360,6 @@ defineExpose({ start })
   --visual-size: min(80vw, 55dvh, 480px);
 }
 
-.overview { width: 100%; }
-.overview h2 { font-size: 0.9rem; font-weight: 700; margin-bottom: 0.4rem; }
-.overview ol { list-style: none; display: flex; flex-direction: column; gap: 0.4rem; padding: 0; }
-.overview li {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 0.75rem;
-  padding: 0.55rem 0.7rem;
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  background: var(--bg-surface);
-  font-size: 0.85rem;
-}
-.overview-dose { flex-shrink: 0; color: var(--text-muted); font-size: 0.78rem; }
-
 .runner-header {
   width: 100%;
   display: flex;
@@ -434,12 +372,12 @@ defineExpose({ start })
   display: flex;
   align-items: center;
   justify-content: center;
-  background: var(--bg-soft);
+  background: var(--surface-soft);
   border: 1px solid var(--border);
   border-radius: 8px;
   padding: 0.35rem 0.6rem;
   cursor: pointer;
-  color: var(--text-muted);
+  color: var(--text-secondary);
   font-size: 0.8rem;
   line-height: 1;
   flex-shrink: 0;
@@ -447,28 +385,7 @@ defineExpose({ start })
 }
 
 .btn-exit:hover,
-.btn-mute:hover { background: var(--bg-muted); }
-
-.runner-title {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 0.2rem;
-}
-
-.runner-name {
-  font-size: 1.2rem;
-  font-weight: 700;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.runner-progress {
-  font-size: 0.8rem;
-  color: var(--text-muted);
-}
+.btn-mute:hover { background: var(--border); }
 
 .exercise-title {
   width: 100%;
@@ -480,7 +397,7 @@ defineExpose({ start })
   overflow: hidden;
   overflow-wrap: anywhere;
   margin-top: 0.3rem;
-  color: var(--text);
+  color: var(--text-primary);
   text-align: center;
   font-size: clamp(1rem, 3vw, 1.3rem);
   font-weight: 700;
@@ -499,8 +416,8 @@ defineExpose({ start })
   padding: 0.4rem 0.8rem;
   border: 1px solid var(--border);
   border-radius: 9px;
-  background: var(--bg-surface);
-  color: var(--text-muted);
+  background: var(--surface);
+  color: var(--text-secondary);
   cursor: pointer;
   font-size: 0.85rem;
   list-style: none;
@@ -526,19 +443,19 @@ defineExpose({ start })
   padding: 1rem;
   border: 1px solid var(--border);
   border-radius: 16px;
-  background: var(--bg-surface);
+  background: var(--surface);
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.18);
   text-align: left;
   font-size: 0.9rem;
 }
 
 .details-panel h2 { font-size: 1.05rem; font-weight: 700; }
-.details-note { color: var(--text-muted); }
+.details-note { color: var(--text-secondary); }
 
 .overall-bar {
   width: 100%;
   height: 6px;
-  background: var(--bg-muted);
+  background: var(--border);
   border-radius: 6px;
   overflow: hidden;
 }
@@ -577,7 +494,7 @@ defineExpose({ start })
 
 .fallback-note {
   max-width: min(90vw, 360px);
-  color: var(--text-muted);
+  color: var(--text-secondary);
   text-align: center;
   font-size: 0.78rem;
   line-height: 1.25;
@@ -620,7 +537,7 @@ defineExpose({ start })
 
 .ring-sub {
   font-size: 0.72rem;
-  color: var(--text-muted);
+  color: var(--text-secondary);
   text-transform: uppercase;
   letter-spacing: 0.08em;
 }
@@ -630,20 +547,20 @@ defineExpose({ start })
 .cue {
   font-size: 0.87rem;
   line-height: 1.5;
-  color: var(--text-muted);
-  background: var(--bg-surface);
+  color: var(--text-secondary);
+  background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 14px;
   padding: 0.7rem 1rem;
 }
 
 .cue.strong {
-  color: var(--accent-strong);
+  color: var(--accent-hover);
   font-weight: 600;
 }
 
 .cue.transition {
-  color: var(--text);
+  color: var(--text-primary);
   border-left: 3px solid var(--timer-rest);
 }
 
@@ -674,7 +591,7 @@ defineExpose({ start })
   font-weight: 700;
 }
 
-.btn-primary:hover:not(:disabled) { background: var(--accent-strong); }
+.btn-primary:hover:not(:disabled) { background: var(--accent-hover); }
 
 button:disabled {
   opacity: 0.5;
@@ -682,23 +599,23 @@ button:disabled {
 }
 
 .btn-secondary {
-  background: var(--bg-soft);
-  color: var(--text);
+  background: var(--surface-soft);
+  color: var(--text-primary);
   border: 1px solid var(--border);
   padding: 0.8rem 1.25rem;
 }
 
-.btn-secondary:hover:not(:disabled) { background: var(--bg-muted); }
+.btn-secondary:hover:not(:disabled) { background: var(--border); }
 
 .btn-ghost {
   background: none;
-  color: var(--text-muted);
+  color: var(--text-secondary);
   border: 1px solid var(--border);
   padding: 0.8rem 1.25rem;
 }
 
 .btn-ghost:hover {
-  background: var(--bg-soft);
-  color: var(--text);
+  background: var(--surface-soft);
+  color: var(--text-primary);
 }
 </style>

@@ -1,24 +1,13 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { buildTimeline } from '../flowSteps.js'
-import { createFlowDraft, effectiveRoutine, flowDisplayMinutes, isCoachOrder, isCoachPlan, moveFlowExercise, resetFlowOrder, swapFlowExercises, updateExerciseDraft } from '../flowCustomization.js'
+import { createFlowDraft, effectiveRoutine, flowDisplayMinutes, isCoachOrder, isCoachPlan, moveFlowExercise, resetFlowOrder, updateExerciseDraft } from '../flowCustomization.js'
 
 const ex = (name, sets = 1) => ({ name, sets, reps_or_duration: '10 reps', allocated_seconds: 30, rest_seconds: 10 })
 const flow = { routine_data: { blocks: [
   { block_name: 'Primary Skill / Strength', structure: 'circuit', exercises: [ex('B', 2), ex('C', 2)] },
   { block_name: 'Prep / Dynamic Flow', structure: 'linear', exercises: [ex('A')] },
 ] } }
-
-test('draft keeps original coach data and swaps in runner order across blocks', () => {
-  const draft = createFlowDraft(flow)
-  const swapped = swapFlowExercises(flow, draft, '1:0', 1)
-  assert.deepEqual(draft.blocks, [['0:0', '0:1'], ['1:0']])
-  assert.deepEqual(swapped.blocks, [['1:0', '0:1'], ['0:0']])
-  const result = effectiveRoutine(flow, swapped)
-  assert.deepEqual(buildTimeline(result.blocks).steps.filter((s) => s.kind === 'work').map((s) => s.exercise.name), ['B', 'B', 'A', 'C', 'C'])
-  assert.equal(result.blocks[1].exercises[0].originalBlockName, 'Primary Skill / Strength')
-  assert.equal(flow.routine_data.blocks[0].exercises[0].name, 'B')
-})
 
 test('drag moves exercises in runner order while keeping section sizes and edits', () => {
   const draft = createFlowDraft(flow)
@@ -59,13 +48,6 @@ test('editing stores only changes and can restore coach defaults', () => {
   assert.equal(buildTimeline(effectiveRoutine(flow, draft).blocks).steps[0].seconds, 45)
   draft = updateExerciseDraft(flow, draft, '1:0', { sets: 1, reps_or_duration: '10 reps', allocated_seconds: 30 })
   assert.deepEqual(draft.edits, {})
-})
-
-test('changing reps on an old flow retains the displayed duration unless changed explicitly', () => {
-  const legacy = { routine_data: { blocks: [{ block_name: 'Prep / Dynamic Flow', exercises: [{ name: 'Old', sets: 1, reps_or_duration: '10 reps' }] }] } }
-  const draft = updateExerciseDraft(legacy, createFlowDraft(legacy), '0:0', { sets: 1, reps_or_duration: '20 reps', allocated_seconds: 30 })
-  assert.equal(draft.edits['0:0'].allocated_seconds, 30)
-  assert.equal(buildTimeline(effectiveRoutine(legacy, draft).blocks).steps[0].seconds, 30)
 })
 
 test('saved customization can be rebuilt after reload', () => {

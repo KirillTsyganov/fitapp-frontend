@@ -55,8 +55,8 @@ const isImmersive = computed(() => route.name === 'coach-flow-detail' && immersi
   align-items: center;
   justify-content: center;
   gap: 0.75rem;
-  background: var(--bg);
-  color: var(--text-muted);
+  background: var(--bg-page);
+  color: var(--text-secondary);
 }
 .startup strong { font-weight: 600; }
 .startup-mark { color: var(--accent); font-size: 2rem; line-height: 1; }
@@ -64,8 +64,8 @@ const isImmersive = computed(() => route.name === 'coach-flow-detail' && immersi
   padding: 0.6rem 1rem;
   border: 1px solid var(--border);
   border-radius: 10px;
-  background: var(--bg-surface);
-  color: var(--text);
+  background: var(--surface);
+  color: var(--text-primary);
   font: inherit;
   cursor: pointer;
 }

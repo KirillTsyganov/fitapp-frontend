@@ -34,7 +34,7 @@ export function dereference(library, key) {
   return entry
 }
 
-// Resolve both old flows (which may not have a slug) and newly generated flows.
+// The slug is optional: the model leaves it out when unsure, and exercises entered by hand have none.
 // A specific movement name wins over a generic or incorrect model-provided slug.
 // These movements have materially different positions from the available generic poses.
 // Do not let a broad pattern or an incorrect model slug turn them into a misleading demo.

@@ -14,10 +14,7 @@ const router = createRouter({
       name: 'authCallback',
       component: () => import('@/views/AuthCallbackView.vue'),
     },
-    // Retire the daily target tracker while preserving links from older versions.
-    { path: '/', redirect: '/coach' },
-    { path: '/progress', redirect: '/body' },
-    { path: '/settings', redirect: '/coach' },
+    { path: '/', redirect: '/body' },
     {
       path: '/coach',
       name: 'coach',
@@ -37,16 +34,6 @@ const router = createRouter({
       meta: { requiresAuth: true },
     },
     {
-      path: '/flows/:id/run',
-      name: 'coach-flow-run',
-      redirect: (to) => ({ name: 'coach-flow-detail', params: { id: to.params.id } }),
-    },
-    // Legacy Timed Sequences paths, kept so old bookmarks and history entries land on My Flows.
-    { path: '/sequences', redirect: '/flows' },
-    { path: '/flow', redirect: '/flows' },
-    { path: '/flow/:id', redirect: '/flows' },
-    { path: '/pose-sandbox', redirect: '/movement-library' },
-    {
       path: '/body',
       name: 'body',
       component: () => import('@/views/BodyView.vue'),
@@ -64,6 +51,7 @@ const router = createRouter({
       component: () => import('@/views/MovementLibraryView.vue'),
       meta: { requiresAuth: true },
     },
+    { path: '/:unknown(.*)*', redirect: '/' },
   ],
 })
 

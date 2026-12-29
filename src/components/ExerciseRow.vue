@@ -2,7 +2,6 @@
 import { computed, nextTick, ref, useId } from 'vue'
 import StickmanPlayer from '@/components/StickmanPlayer.vue'
 import { getWorkoutPose } from '@/utils/poseLookup.js'
-import { workSecondsFor } from '@/utils/flowSteps.js'
 
 const props = defineProps({
   exercise: { type: Object, required: true },
@@ -68,7 +67,7 @@ function close() {
             </div>
             <div v-if="exercise.original" class="section">
               <dt>Original plan</dt>
-              <dd>{{ exercise.original.sets }} × {{ exercise.original.reps_or_duration }} · {{ workSecondsFor(exercise.original) }}s per set</dd>
+              <dd>{{ exercise.original.sets }} × {{ exercise.original.reps_or_duration }} · {{ exercise.original.allocated_seconds }}s per set</dd>
               <dd>Original position: {{ originalPosition }}<template v-if="currentPosition !== originalPosition"> · now {{ currentPosition }}</template></dd>
               <dd v-if="exercise.originalBlockName !== blockName">Originally in {{ exercise.originalBlockName }}</dd>
             </div>
@@ -92,27 +91,27 @@ function close() {
 </template>
 
 <style scoped>
-.exercise-row { display:flex; align-items:center; gap:.75rem; padding:.3rem .45rem .3rem 1rem; border:1px solid var(--border); border-radius:12px; background:var(--bg-surface); }
+.exercise-row { display:flex; align-items:center; gap:.75rem; padding:.3rem .45rem .3rem 1rem; border:1px solid var(--border); border-radius:12px; background:var(--surface); }
 .exercise-row:hover { border-color:var(--accent); }
-.row-main { display:flex; align-items:center; justify-content:space-between; text-align:left; gap:1rem; flex:1; min-width:0; padding:.65rem 0; border:0; background:none; color:var(--text); font:inherit; cursor:pointer; }
+.row-main { display:flex; align-items:center; justify-content:space-between; text-align:left; gap:1rem; flex:1; min-width:0; padding:.65rem 0; border:0; background:none; color:var(--text-primary); font:inherit; cursor:pointer; }
 .ex-name { font-weight:700; font-size:.95rem; }
-.dose { font-size:.85rem; color:var(--text-muted); }
+.dose { font-size:.85rem; color:var(--text-secondary); }
 .row-main .dose { flex-shrink:0; }
 @media (max-width: 420px) { .row-main { flex-wrap:wrap; gap:.25rem .75rem; } }
 .row-actions { display:flex; align-items:center; gap:.3rem; }
-.preview { position:fixed; inset:0; width:100%; height:100%; max-width:none; max-height:none; margin:0; padding:0; border:0; background:var(--bg); color:var(--text); overflow-y:auto; }
+.preview { position:fixed; inset:0; width:100%; height:100%; max-width:none; max-height:none; margin:0; padding:0; border:0; background:var(--bg-page); color:var(--text-primary); overflow-y:auto; }
 .preview::backdrop { background:rgba(0,0,0,.55); }
 .preview-content { max-width:640px; margin:auto; padding: max(1.5rem, env(safe-area-inset-top)) 1.25rem 2rem; display:flex; flex-direction:column; gap:1rem; }
-.close-btn { align-self:flex-end; border:1px solid var(--border); border-radius:9px; background:var(--bg-surface); color:var(--text); padding:.6rem .8rem; cursor:pointer; }
+.close-btn { align-self:flex-end; border:1px solid var(--border); border-radius:9px; background:var(--surface); color:var(--text-primary); padding:.6rem .8rem; cursor:pointer; }
 .preview-head, .preview-meta { display:flex; align-items:center; gap:.5rem; flex-wrap:wrap; }
 .preview-name { font-size:1.5rem; margin-right:auto; }
 .tag, .badge { padding:.15rem .55rem; border-radius:20px; font-size:.75rem; font-weight:600; background:var(--accent-soft); color:var(--accent); }
-.badge.muted { background:var(--bg-muted); color:var(--text-muted); }
-.preview-anim { display:flex; flex-direction:column; align-items:center; gap:.4rem; padding:1rem; background:var(--bg-soft); border-radius:12px; text-align:center; color:var(--text-muted); }
+.badge.muted { background:var(--border); color:var(--text-secondary); }
+.preview-anim { display:flex; flex-direction:column; align-items:center; gap:.4rem; padding:1rem; background:var(--surface-soft); border-radius:12px; text-align:center; color:var(--text-secondary); }
 .preview-sections { display:flex; flex-direction:column; gap:.6rem; }
-.section { padding:.8rem; background:var(--bg-soft); border-radius:10px; }
+.section { padding:.8rem; background:var(--surface-soft); border-radius:10px; }
 .section.transition { border-left:3px solid var(--timer-rest); }
-.section dt { font-size:.7rem; font-weight:700; text-transform:uppercase; letter-spacing:.06em; color:var(--text-muted); margin-bottom:.25rem; }
+.section dt { font-size:.7rem; font-weight:700; text-transform:uppercase; letter-spacing:.06em; color:var(--text-secondary); margin-bottom:.25rem; }
 .section dd { font-size:.9rem; line-height:1.5; }
 .section dd.pattern { text-transform:capitalize; }
 </style>

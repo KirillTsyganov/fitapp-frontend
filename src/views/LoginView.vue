@@ -11,7 +11,7 @@ const isDev = import.meta.env.DEV // the backend also requires DEV_LOGIN=1
 onMounted(async () => {
   const authenticated = await checkAuthStatus()
   if (authenticated) {
-    router.replace({ name: 'coach' })
+    router.replace({ name: 'body' })
   }
 })
 </script>

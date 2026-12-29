@@ -42,7 +42,7 @@ const label = (value) => value.replace(/_/g, ' ').replace(/\b\w/g, (char) => cha
   max-width: 420px;
 }
 .description {
-  color: var(--text-muted);
+  color: var(--text-secondary);
   font-size: 0.9rem;
   margin: 0.5rem 0 1rem;
 }
@@ -61,12 +61,12 @@ const label = (value) => value.replace(/_/g, ' ').replace(/\b\w/g, (char) => cha
   display: flex;
   justify-content: center;
   padding: 1rem;
-  background: var(--bg-soft);
+  background: var(--surface-soft);
   border: 1px solid var(--border);
   border-radius: 14px;
 }
 .meta {
-  color: var(--text-muted);
+  color: var(--text-secondary);
   font-size: 0.85rem;
 }
 </style>

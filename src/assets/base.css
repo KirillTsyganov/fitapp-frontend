@@ -13,16 +13,6 @@
   --timer-rest: #5f7f8a;
   --success: #3e7a55;
   --error: #b4432f;
-
-  /* Legacy names still referenced by older views; remove once those are migrated. */
-  --bg: var(--bg-page);
-  --bg-surface: var(--surface);
-  --bg-soft: var(--surface-soft);
-  --bg-muted: var(--border);
-  --accent-strong: var(--accent-hover);
-  --accent-glow: var(--accent-soft);
-  --text: var(--text-primary);
-  --text-muted: var(--text-secondary);
 }
 
 *,
@@ -36,8 +26,8 @@
 
 body {
   min-height: 100vh;
-  color: var(--text);
-  background: var(--bg);
+  color: var(--text-primary);
+  background: var(--bg-page);
   transition:
     color 0.5s,
     background-color 0.5s;

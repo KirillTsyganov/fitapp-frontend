@@ -38,23 +38,23 @@ const isInline = computed(() => props.variant === 'inline')
   flex-direction: column;
   gap: 0.4rem;
   padding: 1rem 1.25rem;
-  background: var(--bg-surface);
+  background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 18px;
   text-decoration: none;
-  color: var(--text);
+  color: var(--text-primary);
   box-shadow: 0 2px 12px rgba(0, 0, 0, 0.03);
   transition: border-color 0.15s, box-shadow 0.15s;
 }
 
 .flow-card:hover {
   border-color: var(--accent);
-  box-shadow: 0 4px 20px var(--accent-glow);
+  box-shadow: 0 4px 20px var(--accent-soft);
 }
 
 .flow-card.inline {
   border-color: var(--accent);
-  background: var(--bg-soft);
+  background: var(--surface-soft);
 }
 
 .card-top {
@@ -75,19 +75,19 @@ const isInline = computed(() => props.variant === 'inline')
   border-radius: 20px;
   font-size: 0.75rem;
   font-weight: 600;
-  background: var(--accent-glow);
-  color: var(--accent-strong);
+  background: var(--accent-soft);
+  color: var(--accent-hover);
 }
 
 .focus {
   font-size: 0.85rem;
-  color: var(--text-muted);
+  color: var(--text-secondary);
   text-transform: capitalize;
 }
 
 .summary {
   font-size: 0.85rem;
-  color: var(--text);
+  color: var(--text-primary);
   display: -webkit-box;
   -webkit-line-clamp: 2;
   line-clamp: 2;
@@ -105,12 +105,12 @@ const isInline = computed(() => props.variant === 'inline')
 
 .meta {
   font-size: 0.78rem;
-  color: var(--text-muted);
+  color: var(--text-secondary);
 }
 
 .cta {
   font-size: 0.85rem;
   font-weight: 700;
-  color: var(--accent-strong);
+  color: var(--accent-hover);
 }
 </style>

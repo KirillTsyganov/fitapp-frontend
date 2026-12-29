@@ -54,7 +54,7 @@ function recentHistory(messages) {
 export function useCoach() {
   async function sendMessage(
     userMessage,
-    { durationMinutes = null, structurePreference = null, contextOverrides = null } = {},
+    { durationMinutes = null, structurePreference = null } = {},
   ) {
     isLoading.value = true
     errorMessage.value = null
@@ -65,7 +65,6 @@ export function useCoach() {
       const payload = { message: userMessage, history }
       if (durationMinutes) payload.target_duration_minutes = durationMinutes
       if (structurePreference) payload.structure_preference = structurePreference
-      if (contextOverrides) payload.context_overrides = contextOverrides
 
       const res = await postJson('/api/coach/chat', payload)
       if (!res.ok) throw new Error(await errorFrom(res, 'Coach communication failed.'))

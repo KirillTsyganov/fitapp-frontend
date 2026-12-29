@@ -5,7 +5,7 @@ import { useCoach } from '@/composables/useCoach.js'
 import ExerciseRow from '@/components/ExerciseRow.vue'
 import TimerRing from '@/components/TimerRing.vue'
 import FlowRunnerView from '@/views/FlowRunnerView.vue'
-import { buildTimeline, formatClock, orderBlocks, workSecondsFor } from '@/utils/flowSteps.js'
+import { buildTimeline, formatClock, orderBlocks } from '@/utils/flowSteps.js'
 import { createFlowDraft, effectiveRoutine, isCoachOrder, isCoachPlan, moveFlowExercise, resetFlowOrder, updateExerciseDraft } from '@/utils/flowCustomization.js'
 
 const route = useRoute()
@@ -63,7 +63,7 @@ function openEditor(exercise) {
   editingId.value = exercise.sourceId
   editor.sets = exercise.sets
   editor.reps_or_duration = exercise.reps_or_duration
-  editor.allocated_seconds = workSecondsFor(exercise)
+  editor.allocated_seconds = exercise.allocated_seconds
   editorBaseline.value = JSON.stringify(editor)
   saveError.value = ''
 }
@@ -93,7 +93,7 @@ function changeReps(event) {
 function useSuggestion(exercise) {
   editor.sets = exercise.original.sets
   editor.reps_or_duration = exercise.original.reps_or_duration
-  editor.allocated_seconds = workSecondsFor(exercise.original)
+  editor.allocated_seconds = exercise.original.allocated_seconds
 }
 
 function applyEditor(exercise) {
@@ -295,7 +295,7 @@ watch(
                 <button v-if="editingId !== exercise.sourceId" type="button" class="btn-secondary" :disabled="saving" @click="openEditor(exercise)">Edit exercise</button>
                 <form v-if="editingId === exercise.sourceId && editingEntry" class="edit-panel" @submit.prevent="applyEditor(editingEntry.exercise)">
                   <h2 id="edit-title">Edit {{ editingEntry.exercise.name }}</h2>
-                  <p>Original: {{ editingEntry.exercise.original.sets }} × {{ editingEntry.exercise.original.reps_or_duration }} · {{ workSecondsFor(editingEntry.exercise.original) }}s per set</p>
+                  <p>Original: {{ editingEntry.exercise.original.sets }} × {{ editingEntry.exercise.original.reps_or_duration }} · {{ editingEntry.exercise.original.allocated_seconds }}s per set</p>
                   <p v-if="editingEntry.block.structure === 'circuit'">Sets determine how many circuit rounds include this exercise.</p>
                   <p v-if="saveError" class="delete-error" role="alert">{{ saveError }}</p>
                   <label>Sets / rounds <input v-model.number="editor.sets" type="number" min="1" max="50" step="1" required /></label>
@@ -332,24 +332,24 @@ watch(
       </template>
     </main>
   </div>
-  <FlowRunnerView v-if="!loading && activeFlow" v-show="workoutActive" ref="runner" embedded @exit="workoutActive = false" />
+  <FlowRunnerView v-if="!loading && activeFlow" v-show="workoutActive" ref="runner" @exit="workoutActive = false" />
 </template>
 
 <style scoped>
 .routine-details summary { display:flex; align-items:center; gap:.5rem; padding:.6rem 0; cursor:pointer; list-style:none; }
 .routine-details summary::-webkit-details-marker { display:none; }
-.chevron { color:var(--text-muted); font-size:1.2rem; }
+.chevron { color:var(--text-secondary); font-size:1.2rem; }
 .routine-details[open] .chevron { transform:rotate(180deg); }
-.routine-description { display:flex; flex-direction:column; gap:.5rem; color:var(--text-muted); line-height:1.5; padding:.5rem 0; }
+.routine-description { display:flex; flex-direction:column; gap:.5rem; color:var(--text-secondary); line-height:1.5; padding:.5rem 0; }
 .clock { display:flex; flex-direction:column; align-items:center; gap:1.1rem; text-align:center; }
 .ring-time { font-size:3.5rem; font-weight:700; letter-spacing:-.03em; line-height:1; font-variant-numeric:tabular-nums; }
-.ring-sub { font-size:.72rem; color:var(--text-muted); text-transform:uppercase; letter-spacing:.08em; }
+.ring-sub { font-size:.72rem; color:var(--text-secondary); text-transform:uppercase; letter-spacing:.08em; }
 .begin { padding:.8rem 1.75rem !important; font-size:.95rem !important; }
 .exercises-title { font-size:1rem; margin-bottom:-1rem; }
 
 .detail-page {
   min-height: 100vh;
-  background: var(--bg);
+  background: var(--bg-page);
   padding: 2rem 1rem;
 }
 
@@ -368,10 +368,10 @@ watch(
   gap: 1rem;
   padding: 2rem;
   text-align: center;
-  background: var(--bg-surface);
+  background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 20px;
-  color: var(--text-muted);
+  color: var(--text-secondary);
 }
 
 .header {
@@ -385,7 +385,7 @@ watch(
   padding: 0.5rem 0.8rem;
   border: 1px solid var(--border);
   border-radius: 10px;
-  background: var(--bg-surface);
+  background: var(--surface);
   color: #a52b2b;
   font: inherit;
   cursor: pointer;
@@ -402,7 +402,7 @@ watch(
   letter-spacing: -0.02em;
 }
 
-.edit-hint { color: var(--text-muted); font-size: 0.85rem; }
+.edit-hint { color: var(--text-secondary); font-size: 0.85rem; }
 .order-controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; }
 .order-controls .edit-hint { flex: 1 1 300px; }
 .save-message { color: var(--success); font-size: 0.9rem; }
@@ -425,8 +425,8 @@ watch(
   padding: 0.3rem 0.65rem;
   border: 1px solid var(--border);
   border-radius: 8px;
-  background: var(--bg-surface);
-  color: var(--text);
+  background: var(--surface);
+  color: var(--text-primary);
   font: inherit;
   font-size: 0.85rem;
   cursor: pointer;
@@ -441,19 +441,19 @@ button:disabled { opacity: 0.5; cursor: not-allowed; }
   padding: 1rem;
   border: 1px solid var(--border);
   border-radius: 14px;
-  background: var(--bg-surface);
-  color: var(--text-muted);
+  background: var(--surface);
+  color: var(--text-secondary);
   font-size: 0.85rem;
 }
-.edit-panel h2 { color: var(--text); font-size: 1rem; font-weight: 700; }
-.edit-panel label { display: flex; flex-direction: column; gap: 0.2rem; color: var(--text); font-weight: 600; }
+.edit-panel h2 { color: var(--text-primary); font-size: 1rem; font-weight: 700; }
+.edit-panel label { display: flex; flex-direction: column; gap: 0.2rem; color: var(--text-primary); font-weight: 600; }
 .edit-panel input {
   width: 100%;
   padding: 0.55rem 0.65rem;
   border: 1px solid var(--border);
   border-radius: 8px;
-  background: var(--bg);
-  color: var(--text);
+  background: var(--bg-page);
+  color: var(--text-primary);
   font: inherit;
 }
 .edit-actions, .save-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; }
@@ -472,11 +472,11 @@ button:disabled { opacity: 0.5; cursor: not-allowed; }
   padding: 0.6rem 1.1rem;
   border: 1px solid var(--border);
   border-radius: 12px;
-  color: var(--text);
+  color: var(--text-primary);
   text-decoration: none;
   font-size: 0.9rem;
   font-weight: 600;
-  background: var(--bg-surface);
+  background: var(--surface);
 }
 
 .btn-secondary:hover {
@@ -498,6 +498,6 @@ button:disabled { opacity: 0.5; cursor: not-allowed; }
 }
 
 .btn-primary:hover {
-  background: var(--accent-strong);
+  background: var(--accent-hover);
 }
 </style>

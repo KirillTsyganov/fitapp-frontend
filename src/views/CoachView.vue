@@ -246,7 +246,7 @@ function newChat() {
 
 .page-sub {
   font-size: 0.88rem;
-  color: var(--text-muted);
+  color: var(--text-secondary);
 }
 
 .btn-ghost {
@@ -254,7 +254,7 @@ function newChat() {
   background: none;
   border: 1px solid var(--border);
   border-radius: 10px;
-  color: var(--text-muted);
+  color: var(--text-secondary);
   font-family: inherit;
   font-size: 0.82rem;
   cursor: pointer;
@@ -262,7 +262,7 @@ function newChat() {
 
 .btn-ghost:hover:not(:disabled) {
   border-color: var(--accent);
-  color: var(--accent-strong);
+  color: var(--accent-hover);
 }
 
 .feed {
@@ -314,7 +314,7 @@ function newChat() {
 
 .bubble.coach {
   align-self: flex-start;
-  background: var(--bg-surface);
+  background: var(--surface);
   border: 1px solid var(--border);
   border-bottom-left-radius: 6px;
 }
@@ -329,7 +329,7 @@ function newChat() {
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: var(--text-muted);
+  background: var(--text-secondary);
   animation: blink 1.2s infinite ease-in-out;
 }
 
@@ -349,10 +349,10 @@ function newChat() {
 
 .chip {
   padding: 0.45rem 1rem;
-  background: var(--bg-surface);
+  background: var(--surface);
   border: 1px solid var(--accent);
   border-radius: 20px;
-  color: var(--accent-strong);
+  color: var(--accent-hover);
   font-family: inherit;
   font-size: 0.88rem;
   font-weight: 600;
@@ -384,7 +384,7 @@ function newChat() {
   gap: 1rem;
   flex-wrap: wrap;
   padding: 0.9rem 1.1rem;
-  background: var(--bg-soft);
+  background: var(--surface-soft);
   border: 1px dashed var(--accent);
   border-radius: 16px;
 }
@@ -409,7 +409,7 @@ function newChat() {
 }
 
 .btn-primary:hover:not(:disabled) {
-  background: var(--accent-strong);
+  background: var(--accent-hover);
 }
 
 button:disabled {
@@ -426,7 +426,7 @@ button:disabled {
 .spinner {
   width: 26px;
   height: 26px;
-  border: 3px solid var(--bg-muted);
+  border: 3px solid var(--border);
   border-top-color: var(--accent);
   border-radius: 50%;
   animation: spin 0.9s linear infinite;
@@ -444,7 +444,7 @@ button:disabled {
 
 .gen-hint {
   font-size: 0.78rem;
-  color: var(--text-muted);
+  color: var(--text-secondary);
 }
 
 .error {
@@ -466,12 +466,12 @@ button:disabled {
   flex: 1;
   resize: none;
   padding: 0.7rem 1rem;
-  background: var(--bg-surface);
+  background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 14px;
   font-family: inherit;
   font-size: 0.93rem;
-  color: var(--text);
+  color: var(--text-primary);
   max-height: 120px;
 }
 
@@ -492,6 +492,6 @@ button:disabled {
 }
 
 .btn-send:hover:not(:disabled) {
-  background: var(--accent-strong);
+  background: var(--accent-hover);
 }
 </style>

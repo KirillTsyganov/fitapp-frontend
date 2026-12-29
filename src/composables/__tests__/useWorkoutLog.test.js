@@ -14,7 +14,7 @@ const workout = { flowId: '7', elapsedSeconds: 61.4, setsCompleted: { '0:0': 2 }
 
 beforeEach(() => {
   storage.clear()
-  storage.set('pushlog_jwt', 'token')
+  storage.set('quokka_jwt', 'token')
 })
 
 test('sends a workout and clears it', async () => {
@@ -52,7 +52,7 @@ test('a rejected token ends the session once and keeps the workout', async () =>
   globalThis.fetch = async () => new Response('{}', { status: 401 })
   assert.equal(await recordWorkout(workout), 'pending')
   assert.equal(expired, 1)
-  assert.equal(storage.has('pushlog_jwt'), false)
+  assert.equal(storage.has('quokka_jwt'), false)
   assert.equal(pending().length, 1)
   await authFetch('/api/coach/flows')
   assert.equal(expired, 1)

@@ -7,18 +7,6 @@ export const BLOCK_META = [
   { name: 'Down-Regulation / Cool Down', accent: '#8c7a56' },
 ]
 
-// Used only when the schema's rest_seconds is null or 0.
-const FALLBACK_REST_SECONDS = {
-  yoga: 5,
-  mobility: 5,
-  calisthenics: 25,
-  cardio: 25,
-  weights: 25,
-}
-const DEFAULT_REST_SECONDS = 15
-const LEGACY_SECONDS_PER_REP = 3
-const LEGACY_DEFAULT_WORK_SECONDS = 30
-
 // Setup time added at every change of exercise; backend rules.TRANSITION_BUFFER_SECONDS must match.
 export const TRANSITION_BUFFER_SECONDS = 5
 
@@ -31,33 +19,8 @@ export function orderBlocks(blocks) {
     .sort((a, b) => a.order - b.order)
 }
 
-// Seconds for "45s hold" / "90 sec" / "1 min"; null for rep-based or unparseable text.
-export function parseSeconds(text = '') {
-  if (/\breps?\b/i.test(text)) return null
-  const m = text.match(/(\d+(?:\.\d+)?)\s*(min(?:ute)?s?|m|s(?:ec(?:ond)?s?)?)\b/i)
-  if (!m) return null
-  const n = parseFloat(m[1])
-  return Math.round(/^m/i.test(m[2]) ? n * 60 : n)
-}
-
 export function isUnilateral(text = '') {
   return /\b(per|each)\s+(side|leg|arm)\b|\/\s*(side|leg|arm)\b|\bboth sides\b/i.test(text)
-}
-
-export function restSecondsFor(exercise) {
-  return exercise.rest_seconds || FALLBACK_REST_SECONDS[exercise.modality] || DEFAULT_REST_SECONDS
-}
-
-// Flows saved before allocated_seconds existed fall back to an estimate from reps_or_duration.
-export function workSecondsFor(exercise) {
-  if (exercise.allocated_seconds > 0) return exercise.allocated_seconds
-  const text = exercise.reps_or_duration ?? ''
-  const sides = isUnilateral(text) ? 2 : 1
-  const timed = parseSeconds(text)
-  if (timed) return timed * sides
-  const reps = text.match(/(\d+)\s*reps?\b/i)
-  if (reps) return Number(reps[1]) * LEGACY_SECONDS_PER_REP * sides
-  return LEGACY_DEFAULT_WORK_SECONDS
 }
 
 // One entry per set, in play order: linear blocks finish an exercise first, circuits cycle rounds.
@@ -110,7 +73,7 @@ export function buildTimeline(blocks) {
       totalSets: item.totalSets,
       station: item.station ?? null,
       stations: item.stations ?? null,
-      seconds: workSecondsFor(ex),
+      seconds: ex.allocated_seconds,
       unilateral: isUnilateral(ex.reps_or_duration),
     })
 
@@ -119,7 +82,7 @@ export function buildTimeline(blocks) {
     const changes = next.key !== item.key
     push({
       kind: 'rest',
-      seconds: restSecondsFor(ex) + (changes ? TRANSITION_BUFFER_SECONDS : 0),
+      seconds: ex.rest_seconds + (changes ? TRANSITION_BUFFER_SECONDS : 0),
       upNext: next.exercise.name,
       transitionNotes: changes ? ex.transition_notes : null,
     })

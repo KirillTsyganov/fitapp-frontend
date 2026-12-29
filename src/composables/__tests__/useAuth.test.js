@@ -43,7 +43,7 @@ test('authentication shares requests, retries failures, and ignores stale respon
     old.resolve(new Response(null, { status: 401 }))
     assert.equal(await oldCheck, true)
     assert.equal(useAuth().user.value.name, 'New')
-    assert.equal(storage.get('pushlog_jwt'), 'new')
+    assert.equal(storage.get('quokka_jwt'), 'new')
 
     const sameOld = deferred()
     const sameNew = deferred()
@@ -57,19 +57,19 @@ test('authentication shares requests, retries failures, and ignores stale respon
     assert.equal(await freshSame, true)
     sameOld.resolve(new Response(null, { status: 401 }))
     assert.equal(await staleSame, true)
-    assert.equal(storage.get('pushlog_jwt'), 'same')
+    assert.equal(storage.get('quokka_jwt'), 'same')
 
     setToken('retry')
     globalThis.fetch = async () => new Response(null, { status: 503 })
     assert.equal(await checkAuthStatus(), false)
-    assert.equal(storage.get('pushlog_jwt'), 'retry', 'server errors do not erase the token')
+    assert.equal(storage.get('quokka_jwt'), 'retry', 'server errors do not erase the token')
     globalThis.fetch = async () => ok('Retry')
     assert.equal(await checkAuthStatus(), true, 'transient failure can be retried')
 
     setToken('invalid')
     globalThis.fetch = async () => new Response(null, { status: 401 })
     assert.equal(await checkAuthStatus(), false)
-    assert.equal(storage.has('pushlog_jwt'), false, 'invalid credentials are removed')
+    assert.equal(storage.has('quokka_jwt'), false, 'invalid credentials are removed')
   } finally {
     globalThis.fetch = oldFetch
     if (storageDescriptor) Object.defineProperty(globalThis, 'localStorage', storageDescriptor)

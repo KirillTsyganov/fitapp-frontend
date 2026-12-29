@@ -25,8 +25,8 @@ function toggle(value) {
   padding: 0.35rem 0.8rem;
   border: 1px solid var(--border);
   border-radius: 20px;
-  background: var(--bg-surface);
-  color: var(--text);
+  background: var(--surface);
+  color: var(--text-primary);
   font: inherit;
   font-size: 0.85rem;
   cursor: pointer;

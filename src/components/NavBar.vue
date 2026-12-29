@@ -39,6 +39,15 @@ function closeMenu() {
 
     <div class="nav-links">
       <RouterLink
+        to="/body"
+        class="nav-link"
+        :class="{ active: route.name === 'body' }"
+        @click="closeMenu"
+      >
+        <NavIcon name="body" />
+        Body
+      </RouterLink>
+      <RouterLink
         to="/coach"
         class="nav-link"
         :class="{ active: route.name === 'coach' }"
@@ -50,20 +59,11 @@ function closeMenu() {
       <RouterLink
         to="/flows"
         class="nav-link"
-        :class="{ active: ['coach-flows', 'coach-flow-detail', 'coach-flow-run', 'single-exercise'].includes(route.name) }"
+        :class="{ active: ['coach-flows', 'coach-flow-detail', 'single-exercise'].includes(route.name) }"
         @click="closeMenu"
       >
         <NavIcon name="flows" />
         My Flows
-      </RouterLink>
-      <RouterLink
-        to="/body"
-        class="nav-link"
-        :class="{ active: route.name === 'body' }"
-        @click="closeMenu"
-      >
-        <NavIcon name="progress" />
-        Body
       </RouterLink>
       <RouterLink
         to="/movement-library"
@@ -127,7 +127,7 @@ function closeMenu() {
   gap: 0.65rem;
   padding: 0.65rem 0.75rem;
   border-radius: 10px;
-  color: var(--text-muted);
+  color: var(--text-secondary);
   text-decoration: none;
   font-size: 0.95rem;
   font-weight: 500;
@@ -188,7 +188,7 @@ function closeMenu() {
 
 .user-name {
   font-size: 0.82rem;
-  color: var(--text-muted);
+  color: var(--text-secondary);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -197,7 +197,7 @@ function closeMenu() {
 .logout-btn {
   background: transparent;
   border: 1px solid var(--border);
-  color: var(--text-muted);
+  color: var(--text-secondary);
   border-radius: 8px;
   padding: 0.45rem 0.75rem;
   font-size: 0.8rem;
@@ -208,8 +208,8 @@ function closeMenu() {
 
 .logout-btn:hover {
   border-color: var(--accent);
-  color: var(--accent-strong);
-  background: var(--bg-soft);
+  color: var(--accent-hover);
+  background: var(--surface-soft);
 }
 
 /* ── Hamburger (mobile only) ── */
@@ -237,7 +237,7 @@ function closeMenu() {
   display: block;
   width: 18px;
   height: 2px;
-  background: var(--text);
+  background: var(--text-primary);
   border-radius: 2px;
   transition: transform 0.25s, opacity 0.25s;
   transform-origin: center;

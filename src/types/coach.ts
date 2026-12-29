@@ -15,12 +15,12 @@ export interface ExerciseItem {
   name: string
   modality: Modality
   target_pattern: string
-  primary_areas?: BodyArea[] | null
-  secondary_areas?: BodyArea[] | null
+  primary_areas: BodyArea[]
+  secondary_areas: BodyArea[]
   animation_slug?: string | null
   sets: number
   reps_or_duration: string
-  allocated_seconds?: number | null
+  allocated_seconds: number
   rpe?: number | null
   rest_seconds?: number | null
   transition_notes?: string | null
@@ -64,9 +64,7 @@ export interface CreateFlowPayload {
   target_focus: string
   // A guide, not an exact length
   target_duration_minutes?: number
-  available_equipment?: string[]
   structure_preference?: Structure | null
-  context_overrides?: Record<string, unknown>
 }
 
 export interface SuggestedFlow {

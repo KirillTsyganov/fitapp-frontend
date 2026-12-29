@@ -109,7 +109,7 @@ onMounted(() => {
 <style scoped>
 .library-page {
   min-height: 100vh;
-  background: var(--bg);
+  background: var(--bg-page);
   padding: 2rem 1rem;
 }
 
@@ -140,8 +140,8 @@ onMounted(() => {
   padding: 0.5rem 1rem;
   border: 1px solid var(--border);
   border-radius: 10px;
-  background: var(--bg-surface);
-  color: var(--text);
+  background: var(--surface);
+  color: var(--text-primary);
   font-size: 0.88rem;
   font-weight: 600;
   text-decoration: none;
@@ -171,12 +171,12 @@ onMounted(() => {
 
 .search {
   padding: 0.6rem 1rem;
-  background: var(--bg-surface);
+  background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 12px;
   font-family: inherit;
   font-size: 0.9rem;
-  color: var(--text);
+  color: var(--text-primary);
 }
 
 .search:focus {
@@ -192,10 +192,10 @@ onMounted(() => {
 
 .chip {
   padding: 0.3rem 0.85rem;
-  background: var(--bg-surface);
+  background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 20px;
-  color: var(--text-muted);
+  color: var(--text-secondary);
   font-family: inherit;
   font-size: 0.82rem;
   font-weight: 600;
@@ -215,13 +215,13 @@ onMounted(() => {
 }
 
 .hold-hint {
-  color: var(--text-muted);
+  color: var(--text-secondary);
   font-size: 0.82rem;
 }
 
 .skeleton {
   height: 130px;
-  background: var(--bg-muted);
+  background: var(--border);
   border-radius: 18px;
   animation: shimmer 1.4s ease-in-out infinite;
 }
@@ -232,7 +232,7 @@ onMounted(() => {
 }
 
 .empty-state {
-  background: var(--bg-surface);
+  background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 24px;
   padding: 3rem 2rem;
@@ -250,7 +250,7 @@ onMounted(() => {
 
 .empty-sub {
   font-size: 0.9rem;
-  color: var(--text-muted);
+  color: var(--text-secondary);
 }
 
 .error {
