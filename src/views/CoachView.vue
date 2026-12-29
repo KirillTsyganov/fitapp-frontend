@@ -38,14 +38,23 @@ const selectedStructure = ref(null)
 const generatingId = ref(null)
 const stepIndex = ref(0)
 let stepTimer = null
+// Writing a routine takes much longer than a chat reply; say so instead of only showing dots.
+const slowReply = ref(false)
+let slowTimer = null
 
 // Every coach reply can suggest a routine; only the newest offer stays on screen.
 const latestCoachId = computed(() => chatMessages.value.findLast((m) => m.role === 'coach')?.id)
 const lastMessage = computed(() => chatMessages.value[chatMessages.value.length - 1] ?? null)
 
+const quickReplies = computed(() => {
+  const msg = lastMessage.value
+  return msg?.role === 'coach' && !msg.created_flow && !busy.value ? msg.quick_replies ?? [] : []
+})
+
 const showChips = computed(() => {
   const msg = lastMessage.value
   if (!msg || msg.role !== 'coach' || isLoading.value || isGeneratingFlow.value) return false
+  if (quickReplies.value.length) return false
   const text = `${msg.diagnostic_question ?? ''} ${msg.content}`
   return !!msg.diagnostic_needed || /how much time|how long|how many minutes|minutes do you have/i.test(text)
 })
@@ -62,10 +71,19 @@ watch(isGeneratingFlow, (active) => {
   }
 })
 
-onBeforeUnmount(() => clearInterval(stepTimer))
+watch(isLoading, (active) => {
+  clearTimeout(slowTimer)
+  slowReply.value = false
+  if (active) slowTimer = setTimeout(() => { slowReply.value = true }, 5000)
+}, { immediate: true })
+
+onBeforeUnmount(() => {
+  clearInterval(stepTimer)
+  clearTimeout(slowTimer)
+})
 
 watch(
-  [() => chatMessages.value.length, isLoading, isGeneratingFlow, generatingId, errorMessage],
+  [() => chatMessages.value.length, isLoading, isGeneratingFlow, generatingId, errorMessage, slowReply],
   async () => {
     await nextTick()
     feedEnd.value?.scrollIntoView({ behavior: 'smooth', block: 'end' })
@@ -174,6 +192,11 @@ function newChat() {
       <div v-if="isLoading" class="bubble coach typing" aria-label="Coach is typing">
         <span /><span /><span />
       </div>
+      <p v-if="slowReply" class="slow-hint" role="status">Working out the details. A full routine can take around 20 seconds.</p>
+
+      <div v-if="quickReplies.length" class="chips" role="group" aria-label="Suggested answers">
+        <button v-for="reply in quickReplies" :key="reply" class="chip" @click="send(reply)">{{ reply }}</button>
+      </div>
 
       <div v-if="showChips" class="chip-groups">
         <div class="chips" role="group" aria-label="Workout style (optional)">
@@ -281,6 +304,11 @@ function newChat() {
   flex-direction: column;
   align-items: center;
   gap: 0.75rem;
+}
+
+.slow-hint {
+  font-size: 0.82rem;
+  color: var(--text-secondary);
 }
 
 .empty-title {

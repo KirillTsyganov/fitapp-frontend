@@ -73,6 +73,23 @@ test('saving customization updates the cache and preserves it on conflict', asyn
   }
 })
 
+test('quick replies from the coach are kept with its message', async () => {
+  const originalFetch = globalThis.fetch
+  const originalStorage = globalThis.localStorage
+  globalThis.localStorage = { getItem: () => 'test-token' }
+  const reply = { message: 'Cardio or yoga?', target_focus: 'Full body', quick_replies: ['More cardio', ' ', 'Gentle yoga'] }
+  try {
+    globalThis.fetch = async () => new Response(JSON.stringify(reply), { status: 200 })
+    const coach = useCoach()
+    coach.resetChat()
+    await coach.sendMessage('A light morning routine')
+    assert.deepEqual(coach.chatMessages.value.at(-1).quick_replies, ['More cardio', 'Gentle yoga'])
+  } finally {
+    globalThis.fetch = originalFetch
+    globalThis.localStorage = originalStorage
+  }
+})
+
 test('a routine written in chat is saved as it is and stays visible to the coach', async () => {
   const originalFetch = globalThis.fetch
   const originalStorage = globalThis.localStorage
@@ -92,6 +109,7 @@ test('a routine written in chat is saved as it is and stays visible to the coach
     await coach.sendMessage('Build a push routine')
     const suggested = coach.chatMessages.value.at(-1).suggested_flow
     assert.equal(suggested.estimated_minutes, 17)
+    assert.deepEqual(coach.chatMessages.value.at(-1).quick_replies, [])
     await coach.saveRoutine(suggested.routine)
     assert.deepEqual(requests.at(-1), ['/api/coach/flows', { routine: reply }])
     await coach.sendMessage('Make it easier')

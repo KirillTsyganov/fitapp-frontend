@@ -42,6 +42,7 @@ export interface CoachWorkoutResponse {
   message: string
   diagnostic_needed: boolean
   diagnostic_question?: string | null
+  quick_replies?: string[] | null
   workout_summary?: string | null
   blocks?: WorkoutBlock[] | null
 }
@@ -79,6 +80,8 @@ export interface ChatMessage {
   content: string
   diagnostic_needed?: boolean
   diagnostic_question?: string | null
+  // Tappable answers to the coach's question.
+  quick_replies?: string[]
   suggested_flow?: SuggestedFlow | null
   // Set after the suggested flow has been generated, so the card swaps for a link.
   created_flow?: FlowRecord | null

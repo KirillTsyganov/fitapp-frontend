@@ -76,6 +76,7 @@ export function useCoach() {
         content: data.message,
         diagnostic_needed: data.diagnostic_needed,
         diagnostic_question: data.diagnostic_question,
+        quick_replies: (data.quick_replies ?? []).filter((reply) => reply.trim()).slice(0, 4),
         suggested_flow:
           !data.diagnostic_needed && data.target_focus
             ? {
