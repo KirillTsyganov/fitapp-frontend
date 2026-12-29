@@ -2,6 +2,7 @@
 // slug: target key in poseLibrary.json
 // keywords: normalized snake_case tokens; substring match unless requireWordBoundary
 // requireAllOf: each group needs a whole-word match; excludeIfAny: whole-word vetoes
+// onlyWords: every word must be listed; requireNotes: the form cues must match this pattern
 export const POSE_RULES = [
   // Supine ground: walkouts and stationary bridges are distinct movements.
   {
@@ -25,7 +26,8 @@ export const POSE_RULES = [
     requireAllOf: [['scapular', 'scapula', 'shoulder_blade', 'shoulder_blades'], ['reach', 'reaches', 'reaching', 'protraction', 'protract']],
   },
   { slug: 'cat_cow', keywords: ['cat_cow', 'cat_and_cow', 'catcamel', 'cat_camel'] },
-  { slug: 'puppy_pose', keywords: ['puppy', 'child_pose', 'childs_pose', 'child_s_pose'] },
+  { slug: 'puppy_pose', keywords: ['puppy'] },
+  { slug: 'child_pose', keywords: ['child_pose', 'childs_pose', 'child_s_pose'] },
 
   // Prone / planks
   { slug: 'scapular_plank', keywords: ['scapular_plank', 'scapular_cars_in_tall_plank', 'plank_scapular'] },
@@ -48,4 +50,14 @@ export const POSE_RULES = [
   { slug: 'lunge', keywords: ['lunge', 'split_squat'] },
   { slug: 'squat', keywords: ['squat'] },
 
+  // "Breathing" says nothing about position, so the form cues must describe the one in the illustration.
+  {
+    slug: 'supine_breathing', keywords: ['breathing', 'breath', 'breaths'], requireWordBoundary: true,
+    onlyWords: [
+      'breathing', 'breath', 'breaths', 'relaxed', 'relaxing', 'supine', 'lying', 'diaphragmatic', 'diaphragm', 'belly',
+      'abdominal', 'deep', 'slow', 'gentle', 'easy', 'calm', 'calming', 'nasal', 'box', 'recovery', 'restorative',
+      'down', 'regulation', 'long', 'extended', 'exhale', 'and', 'with', 'crook',
+    ],
+    requireNotes: /^(?!.*\b(?:wall|chair|bench|sofa|bolster)\b).*(?:\bknees? (?:\w+ )?bent\b|\bbent knees\b|\bbend (?:your|both) knees\b)/is,
+  },
 ]

@@ -1,26 +1,6 @@
 {
-  "neutral_standing": {
-    "tempo_seconds": 4,
-    "ground_y": 96,
-    "frames": [
-      {
-        "head": [50, 14], "neck": [50, 23], "pelvis": [50, 52],
-        "left_shoulder": [50, 27], "left_elbow": [49, 40], "left_wrist": [49, 52],
-        "right_shoulder": [50, 27], "right_elbow": [51, 40], "right_wrist": [51, 52],
-        "left_hip": [50, 52], "left_knee": [51, 74], "left_ankle": [51, 94], "left_foot": [57, 95],
-        "right_hip": [50, 52], "right_knee": [49, 74], "right_ankle": [49, 94], "right_foot": [55, 95]
-      },
-      {
-        "head": [50, 13.5], "neck": [50, 22.5], "pelvis": [50, 52],
-        "left_shoulder": [50, 26.5], "left_elbow": [47.5, 40], "left_wrist": [47, 52],
-        "right_shoulder": [50, 26.5], "right_elbow": [52.5, 40], "right_wrist": [53, 52],
-        "left_hip": [50, 52], "left_knee": [51, 74], "left_ankle": [51, 94], "left_foot": [57, 95],
-        "right_hip": [50, 52], "right_knee": [49, 74], "right_ankle": [49, 94], "right_foot": [55, 95]
-      }
-    ]
-  },
-
   "hip_hinge": {
+    "postures": ["standing"],
     "tempo_seconds": 3.6,
     "ground_y": 96,
     "frames": [
@@ -42,6 +22,7 @@
   },
 
   "squat": {
+    "postures": ["standing"],
     "tempo_seconds": 3.6,
     "ground_y": 96,
     "frames": [
@@ -63,6 +44,7 @@
   },
 
   "horizontal_push": {
+    "postures": ["plank", "quadruped", "prone"],
     "tempo_seconds": 3.2,
     "ground_y": 96,
     "frames": [
@@ -84,6 +66,7 @@
   },
 
   "plank": {
+    "postures": ["plank", "quadruped", "prone"],
     "tempo_seconds": 4,
     "ground_y": 75,
     "frames": [
@@ -105,6 +88,7 @@
   },
 
   "scapular_plank": {
+    "postures": ["plank", "quadruped", "prone"],
     "tempo_seconds": 3,
     "ground_y": 75,
     "frames": [
@@ -126,6 +110,7 @@
   },
 
   "glute_bridge": {
+    "postures": ["supine"],
     "guidance": "Keep your feet planted and lift and lower your hips with control.",
     "tempo_seconds": 4,
     "ground_y": 85,
@@ -147,7 +132,31 @@
     ]
   },
 
+  "supine_breathing": {
+    "postures": ["supine"],
+    "guidance": "Lie on your back with your knees bent and hands on your abdomen. Let your belly rise as you breathe in and fall as you breathe out.",
+    "tempo_seconds": 8,
+    "ground_y": 85,
+    "frames": [
+      {
+        "head": [20, 83], "neck": [27, 83], "spine": [40, 82], "pelvis": [52, 82],
+        "left_shoulder": [30, 83], "left_elbow": [36, 84], "left_wrist": [43, 79],
+        "right_shoulder": [30, 83], "right_elbow": [37, 84], "right_wrist": [44, 79],
+        "left_hip": [52, 82], "left_knee": [70, 62], "left_ankle": [72, 85], "left_foot": [77, 85],
+        "right_hip": [52, 82], "right_knee": [71, 62.5], "right_ankle": [73, 85], "right_foot": [78, 85]
+      },
+      {
+        "head": [20, 83], "neck": [27, 83], "spine": [40, 78.5], "pelvis": [52, 82],
+        "left_shoulder": [30, 83], "left_elbow": [36, 84], "left_wrist": [43, 75.5],
+        "right_shoulder": [30, 83], "right_elbow": [37, 84], "right_wrist": [44, 75.5],
+        "left_hip": [52, 82], "left_knee": [70, 62], "left_ankle": [72, 85], "left_foot": [77, 85],
+        "right_hip": [52, 82], "right_knee": [71, 62.5], "right_ankle": [73, 85], "right_foot": [78, 85]
+      }
+    ]
+  },
+
   "hamstring_walkout": {
+    "postures": ["supine"],
     "guidance": "Keep your hips lifted as you walk your heels out in small steps and back in. Use the exercise cues for the intended range.",
     "tempo_seconds": 6,
     "ground_y": 85,
@@ -184,6 +193,7 @@
   },
 
   "hamstring_sweep": {
+    "postures": ["standing"],
     "tempo_seconds": 7.2,
     "ground_y": 96,
     "frames": [
@@ -233,6 +243,7 @@
   },
 
   "seated_long_sit": {
+    "postures": ["seated"],
     "guidance": "This illustration shows a seated long-sit leg lift; follow your exercise cues for the intended variation.",
     "tempo_seconds": 4,
     "ground_y": 85,
@@ -255,6 +266,7 @@
   },
 
   "puppy_pose": {
+    "postures": ["quadruped", "kneeling"],
     "tempo_seconds": 5,
     "ground_y": 85,
     "frames": [
@@ -275,7 +287,31 @@
     ]
   },
 
+  "child_pose": {
+    "postures": ["quadruped", "kneeling"],
+    "guidance": "Rest your hips back towards your heels and your chest towards the floor, and breathe slowly into your back.",
+    "tempo_seconds": 7,
+    "ground_y": 85,
+    "frames": [
+      {
+        "head": [61, 81.0], "neck": [54, 79.5], "spine": [39, 74], "pelvis": [23, 76],
+        "left_shoulder": [51, 78.5], "left_elbow": [64, 84], "left_wrist": [77, 85],
+        "right_shoulder": [51, 78.5], "right_elbow": [65, 84], "right_wrist": [78, 85],
+        "left_hip": [23, 76], "left_knee": [44, 85], "left_ankle": [22, 85], "left_foot": [16, 85],
+        "right_hip": [23, 76], "right_knee": [45, 85], "right_ankle": [23, 85], "right_foot": [17, 85]
+      },
+      {
+        "head": [61, 80.5], "neck": [54, 79], "spine": [39, 71.5], "pelvis": [23, 76],
+        "left_shoulder": [51, 78], "left_elbow": [64, 84], "left_wrist": [77, 85],
+        "right_shoulder": [51, 78], "right_elbow": [65, 84], "right_wrist": [78, 85],
+        "left_hip": [23, 76], "left_knee": [44, 85], "left_ankle": [22, 85], "left_foot": [16, 85],
+        "right_hip": [23, 76], "right_knee": [45, 85], "right_ankle": [23, 85], "right_foot": [17, 85]
+      }
+    ]
+  },
+
   "dead_bug": {
+    "postures": ["supine"],
     "tempo_seconds": 3,
     "ground_y": 85,
     "frames": [
@@ -297,6 +333,7 @@
   },
 
   "hip_airplane": {
+    "postures": ["standing"],
     "guidance": "Side-view guide for a hip airplane. Hip rotation happens partly out of the screen; follow the form cues and repeat on both sides.",
     "tempo_seconds": 2.8,
     "ground_y": 96,
@@ -319,6 +356,7 @@
   },
 
   "prone_swimmer": {
+    "postures": ["prone"],
     "tempo_seconds": 2.5,
     "ground_y": 85,
     "frames": [
@@ -340,6 +378,7 @@
   },
 
   "good_morning": {
+    "postures": ["standing"],
     "tempo_seconds": 3,
     "ground_y": 96,
     "frames": [
@@ -361,6 +400,7 @@
   },
 
   "quadruped_hip_car": {
+    "postures": ["quadruped", "kneeling"],
     "guidance": "Side-view guide: circle one bent knee slowly; keep your torso steady and repeat on both sides. Hip rotation also moves out of the screen.",
     "tempo_seconds": 6,
     "ground_y": 96,
@@ -404,6 +444,7 @@
   },
 
   "lunge": {
+    "postures": ["standing"],
     "guidance": "This side-view illustration shows a stationary split stance; follow the cues if your lunge includes stepping.",
     "tempo_seconds": 3.6,
     "ground_y": 96,
@@ -426,6 +467,7 @@
   },
 
   "cat_cow": {
+    "postures": ["quadruped", "kneeling"],
     "guidance": "On hands and knees, move gently between a lifted chest and a rounded back while keeping your hands and knees planted.",
     "tempo_seconds": 5,
     "ground_y": 96,
@@ -448,6 +490,7 @@
   },
 
   "cat_cow_scapular_reach": {
+    "postures": ["quadruped", "kneeling"],
     "guidance": "This variation shows both hands grounded: round your back and press the floor away to spread your shoulder blades. If your instructions specify a separate arm reach, follow those cues.",
     "tempo_seconds": 5,
     "ground_y": 96,
@@ -470,6 +513,7 @@
   },
 
   "cat_cow_arm_reach": {
+    "postures": ["quadruped", "kneeling"],
     "guidance": "This variation shows a forward arm reach. Keep the supporting hand and both knees grounded, and follow your exercise cues for the sides and timing.",
     "tempo_seconds": 6,
     "ground_y": 96,
@@ -506,6 +550,7 @@
   },
 
   "overhead_press": {
+    "postures": ["standing"],
     "tempo_seconds": 3.2,
     "ground_y": 96,
     "frames": [
@@ -532,8 +577,7 @@
   "bridge": { "alias_of": "glute_bridge" },
   "hamstring_bridge": { "alias_of": "glute_bridge" },
   "long_sit": { "alias_of": "seated_long_sit" },
-  "child_pose": { "alias_of": "puppy_pose" },
-  "childs_pose": { "alias_of": "puppy_pose" },
+  "childs_pose": { "alias_of": "child_pose" },
   "extended_puppy": { "alias_of": "puppy_pose" },
   "heart_melting_pose": { "alias_of": "puppy_pose" },
   "deadbug": { "alias_of": "dead_bug" },

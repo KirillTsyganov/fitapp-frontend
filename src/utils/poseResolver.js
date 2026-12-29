@@ -1,4 +1,3 @@
-const FALLBACK_SLUG = 'neutral_standing'
 const MAX_ALIAS_DEPTH = 8
 
 export function normalizeToken(value) {
@@ -12,7 +11,9 @@ export function normalizeToken(value) {
 const hasWord = (text, word) => new RegExp(`(^|_)${word}(_|$)`).test(text)
 
 // `text` must already be normalized.
-export function matchesRule(text, rule) {
+export function matchesRule(text, rule, notes = '') {
+  if (rule.requireNotes && !rule.requireNotes.test(String(notes ?? ''))) return false
+  if (rule.onlyWords && !text.split('_').every((word) => rule.onlyWords.includes(word))) return false
   const found = rule.keywords.some((kw) => {
     const word = normalizeToken(kw)
     return rule.requireWordBoundary ? hasWord(text, word) : text.includes(word)
@@ -34,8 +35,32 @@ export function dereference(library, key) {
   return entry
 }
 
-// The slug is optional: the model leaves it out when unsure, and exercises entered by hand have none.
-// A specific movement name wins over a generic or incorrect model-provided slug.
+const POSTURES = [
+  ['supine', /\b(?:lie|lying|lay|rest|recline)\b[^,.;]{0,30}\b(?:on|onto) your back\b|\bsupine\b|\bface[\s-]up\b/i],
+  ['prone', /\b(?:lie|lying|lay|rest)\b[^,.;]{0,30}\b(?:on|onto) your (?:stomach|belly|front|chest)\b|\bprone\b|\bface[\s-]down\b/i],
+  ['side_lying', /\b(?:lie|lying|lay|rest)\b[^,.;]{0,30}\b(?:on|onto) (?:your|one) (?:left |right )?side\b|\bside[\s-]lying\b/i],
+  ['quadruped', /\ball[\s-]fours\b|\bhands and knees\b|\btabletop\b|\bquadruped\b/i],
+  ['plank', /\bplank\b|\bpush[\s-]?up position\b/i],
+  ['kneeling', /\bkneel(?:ing)?\b/i],
+  ['seated', /\b(?:sit|sitting|seated)\b|\blong[\s-]sit\b/i],
+  ['hanging', /\bhang(?:ing)? from\b|\bdead hang\b/i],
+  ['standing', /\bstand(?:ing)?\b/i],
+]
+
+// The starting position: the first one mentioned, or null when the text does not say.
+export function detectPosture(text) {
+  const found = POSTURES
+    .map(([posture, pattern]) => ({ posture, index: String(text ?? '').search(pattern) }))
+    .filter(({ index }) => index >= 0)
+    .sort((a, b) => a.index - b.index)
+  // "Kneel on all fours" is a quadruped position.
+  if (found[0]?.posture === 'kneeling' && found.some(({ posture }) => posture === 'quadruped')) return 'quadruped'
+  return found[0]?.posture ?? null
+}
+
+// Form cues start with the setup, so only their first sentence describes the starting position.
+export const setupCue = (notes) => String(notes ?? '').trim().match(/^.*?[.!?](?=\s|$)/s)?.[0] ?? String(notes ?? '').trim()
+
 // These movements have materially different positions from the available generic poses.
 // Do not let a broad pattern or an incorrect model slug turn them into a misleading demo.
 const UNSUPPORTED_MOVEMENTS = [
@@ -61,13 +86,13 @@ export function createPoseMatchResolver(library, rules) {
   const lookup = (value, source) => {
     const key = normalizeToken(value)
     const pose = dereference(library, key)
-    return pose ? { pose, slug: key, source, fallback: key === FALLBACK_SLUG } : null
+    return pose ? { pose, slug: key, source } : null
   }
-  const byRules = (value, source) => {
+  const byRules = (value, source, notes) => {
     const text = normalizeToken(value)
     if (!text) return null
     for (const rule of rules) {
-      if (matchesRule(text, rule)) {
+      if (matchesRule(text, rule, notes)) {
         const match = lookup(rule.slug, source)
         if (match) return match
       }
@@ -75,11 +100,11 @@ export function createPoseMatchResolver(library, rules) {
     return null
   }
 
-  return function resolvePose(slug, targetPattern, exerciseName, exerciseNotes = '') {
+  const findPose = (slug, exerciseName, exerciseNotes) => {
     const name = normalizeToken(exerciseName)
     if (UNSUPPORTED_MOVEMENTS.some((movement) => name.includes(movement)) ||
         (hasWord(name, 'scapular_cars') && !hasWord(name, 'plank'))) {
-      return lookup(FALLBACK_SLUG, 'fallback')
+      return null
     }
 
     // Some generated cat-cow variations lift an arm; others mean reaching through
@@ -89,24 +114,26 @@ export function createPoseMatchResolver(library, rules) {
       if (armAction) {
         return armAction === 'forward'
           ? lookup('cat_cow_arm_reach', 'notes')
-          : lookup(FALLBACK_SLUG, 'fallback')
+          : null
       }
       const planted = /\b(?:both hands|palms)\b[^.!?;]{0,40}\b(?:floor|ground|planted)\b/i.test(String(exerciseNotes ?? ''))
       if (!planted && normalizeToken(slug) === 'cat_cow_arm_reach') return lookup(slug, 'slug')
     }
+    // A specific movement name wins over the coach's slug, which is optional.
+    // The movement pattern is too broad to choose an illustration, so it is not used.
     return (
       lookup(exerciseName, 'name') ??
-      byRules(exerciseName, 'name-rule') ??
+      byRules(exerciseName, 'name-rule', exerciseNotes) ??
       lookup(slug, 'slug') ??
-      byRules(slug, 'slug-rule') ??
-      lookup(targetPattern, 'pattern') ??
-      byRules(targetPattern, 'pattern-rule') ??
-      lookup(FALLBACK_SLUG, 'fallback')
+      byRules(slug, 'slug-rule', exerciseNotes)
     )
   }
-}
 
-export function createPoseResolver(library, rules) {
-  const resolve = createPoseMatchResolver(library, rules)
-  return (slug, targetPattern, exerciseName, exerciseNotes) => resolve(slug, targetPattern, exerciseName, exerciseNotes)?.pose
+  // Returns null when no illustration fits; callers show the form cues instead of an unrelated figure.
+  return function resolvePose(slug, exerciseName, exerciseNotes = '') {
+    const match = findPose(slug, exerciseName, exerciseNotes)
+    if (!match) return null
+    const stated = [detectPosture(exerciseName), detectPosture(setupCue(exerciseNotes))].filter(Boolean)
+    return stated.every((posture) => match.pose.postures.includes(posture)) ? match : null
+  }
 }

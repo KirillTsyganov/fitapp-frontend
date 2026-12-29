@@ -7,6 +7,7 @@ import { effectiveRoutine } from '@/utils/flowCustomization.js'
 import TimerRing from '@/components/TimerRing.vue'
 import StickmanPlayer from '@/components/StickmanPlayer.vue'
 import { getWorkoutPose } from '@/utils/poseLookup.js'
+import { setupCue } from '@/utils/poseResolver.js'
 import { immersiveWorkout } from '@/composables/useWorkoutPresentation.js'
 import { createWakeLock } from '@/utils/wakeLock.js'
 import { completedSets, isSetDone } from '@/utils/workoutResult.js'
@@ -51,7 +52,7 @@ const isRest = computed(() => step.value?.kind === 'rest')
 const nextWork = computed(() => steps.value.slice(index.value + 1).find((s) => s.kind === 'work') ?? null)
 const poseMatch = computed(() => {
   const ex = step.value?.exercise
-  return ex ? getWorkoutPose(ex.animation_slug, ex.target_pattern, ex.name, ex.notes) : null
+  return ex ? getWorkoutPose(ex.animation_slug, ex.name, ex.notes) : null
 })
 const overallPct = computed(() => (totalSeconds.value ? Math.min(100, (elapsed.value / totalSeconds.value) * 100) : 0))
 const isCountingDown = computed(
@@ -282,10 +283,10 @@ defineExpose({ start })
       <h1 class="exercise-title">{{ isRest ? 'Rest' : step.exercise.name }}</h1>
 
       <div class="visual-stage">
-        <div v-if="!isRest && poseMatch?.pose" class="animation-stage">
+        <div v-if="!isRest && poseMatch" class="animation-stage">
           <StickmanPlayer class="runner-anim" :pose-data="poseMatch.pose" :playing="!isPaused" size="var(--visual-size)" :aria-label="`Movement illustration for ${step.exercise.name}`" />
-          <p v-if="poseMatch.fallback" class="fallback-note">No matching animation — see exercise details.</p>
         </div>
+        <p v-else-if="!isRest" class="setup-cue">{{ setupCue(step.exercise.notes) || 'No illustration for this exercise yet.' }}</p>
         <TimerRing :progress="ringProgress" :color="isRest ? 'var(--timer-rest)' : 'var(--highlight)'" :active="!isPaused" size="var(--visual-size)">
           <div :key="timeLeft" class="ring-time" :class="{ rest: isRest, pulse: isCountingDown }">{{ formatClock(timeLeft) }}</div>
           <div class="ring-sub" :class="{ rest: isRest }">{{ isPaused ? 'paused' : isRest ? 'rest' : 'work' }}</div>
@@ -492,12 +493,12 @@ defineExpose({ start })
   white-space: nowrap;
 }
 
-.fallback-note {
+.setup-cue {
   max-width: min(90vw, 360px);
   color: var(--text-secondary);
   text-align: center;
-  font-size: 0.78rem;
-  line-height: 1.25;
+  font-size: 1rem;
+  line-height: 1.4;
 }
 
 @media (min-width: 600px) and (min-aspect-ratio: 6/5) {

@@ -2,6 +2,7 @@
 import { ref, reactive, computed, watch, onMounted, onBeforeUnmount, nextTick } from 'vue'
 import { useRoute, useRouter, RouterLink, onBeforeRouteLeave, onBeforeRouteUpdate } from 'vue-router'
 import { useCoach } from '@/composables/useCoach.js'
+import { reportAnimationGaps } from '@/composables/useAnimationGaps.js'
 import ExerciseRow from '@/components/ExerciseRow.vue'
 import TimerRing from '@/components/TimerRing.vue'
 import FlowRunnerView from '@/views/FlowRunnerView.vue'
@@ -42,6 +43,7 @@ watch(activeFlow, (flow) => {
   draft.value = createFlowDraft(flow)
   savedSnapshot.value = JSON.stringify(draft.value)
   editingId.value = null
+  reportAnimationGaps(flow)
 }, { immediate: true })
 
 function guardUnsaved() {

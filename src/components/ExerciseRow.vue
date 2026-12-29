@@ -18,7 +18,7 @@ const isOpen = ref(false)
 const modalityClass = computed(() => `modality-${props.exercise.modality}`)
 const pattern = computed(() => (props.exercise.target_pattern ?? '').replace(/_/g, ' '))
 const poseMatch = computed(() => getWorkoutPose(
-  props.exercise.animation_slug, props.exercise.target_pattern, props.exercise.name, props.exercise.notes,
+  props.exercise.animation_slug, props.exercise.name, props.exercise.notes,
 ))
 async function open() {
   isOpen.value = true
@@ -49,10 +49,11 @@ function close() {
             <span v-if="exercise.rpe" class="badge">RPE {{ exercise.rpe }}</span>
           </div>
 
-          <div v-if="poseMatch?.pose" class="preview-anim">
+          <div v-if="poseMatch" class="preview-anim">
             <StickmanPlayer :pose-data="poseMatch.pose" :size="120" />
-            <small>{{ poseMatch.fallback ? 'No matching animation yet; follow the form cues.' : (poseMatch.pose.guidance || 'Movement illustration; follow the form cues for this variation.') }}</small>
+            <small>{{ poseMatch.pose.guidance || 'Movement illustration; follow the form cues for this variation.' }}</small>
           </div>
+          <p v-else class="no-anim">No illustration for this exercise yet.{{ exercise.notes ? ' Follow the form cues below.' : '' }}</p>
 
           <div class="preview-meta">
             <span class="dose">{{ exercise.sets }} × {{ exercise.reps_or_duration }}</span>
@@ -108,6 +109,7 @@ function close() {
 .tag, .badge { padding:.15rem .55rem; border-radius:20px; font-size:.75rem; font-weight:600; background:var(--accent-soft); color:var(--accent); }
 .badge.muted { background:var(--border); color:var(--text-secondary); }
 .preview-anim { display:flex; flex-direction:column; align-items:center; gap:.4rem; padding:1rem; background:var(--surface-soft); border-radius:12px; text-align:center; color:var(--text-secondary); }
+.no-anim { padding:.8rem; background:var(--surface-soft); border-radius:12px; text-align:center; font-size:.85rem; color:var(--text-secondary); }
 .preview-sections { display:flex; flex-direction:column; gap:.6rem; }
 .section { padding:.8rem; background:var(--surface-soft); border-radius:10px; }
 .section.transition { border-left:3px solid var(--timer-rest); }
