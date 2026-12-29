@@ -1,5 +1,5 @@
 import { createRouter, createWebHistory } from 'vue-router'
-import { checkAuthStatus, hasAuthToken } from '@/composables/useAuth.js'
+import { checkAuthStatus, hasAuthToken, setSessionExpiredHandler } from '@/composables/useAuth.js'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -62,9 +62,16 @@ router.beforeEach(async (to) => {
     if (hasAuthToken() && typeof loadView === 'function') Promise.resolve(loadView()).catch(() => {})
     const authenticated = await checkAuthStatus()
     if (!authenticated) {
+      // The token is only removed when the server rejects it. If it is still here the server could not be
+      // reached, so let the app offer a retry instead of asking the user to sign in again.
+      if (hasAuthToken()) throw new Error('Could not reach the server')
       return { name: 'login' }
     }
   }
+})
+
+setSessionExpiredHandler(() => {
+  router.replace({ name: 'login', query: { error: 'expired' } })
 })
 
 export default router

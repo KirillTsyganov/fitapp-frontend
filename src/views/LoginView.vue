@@ -28,7 +28,7 @@ onMounted(async () => {
         <p class="tagline">Intentional movement and guided training flows.</p>
       </div>
 
-      <p v-if="route.query.error" class="login-error" role="alert">Google sign-in did not complete. Please try again.</p>
+      <p v-if="route.query.error" class="login-error" role="alert">{{ route.query.error === 'expired' ? 'Your session has ended. Please sign in again.' : 'Google sign-in did not complete. Please try again.' }}</p>
 
       <a :href="`${API_URL}/api/auth/google`" class="google-btn">
         <span class="google-chip">

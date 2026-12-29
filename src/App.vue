@@ -1,7 +1,9 @@
 <script setup>
-import { computed, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRoute, useRouter, RouterView } from 'vue-router'
 import NavBar from '@/components/NavBar.vue'
+import { hasAuthToken } from '@/composables/useAuth.js'
+import { syncWorkouts } from '@/composables/useWorkoutLog.js'
 import { immersiveWorkout } from '@/composables/useWorkoutPresentation.js'
 
 const route = useRoute()
@@ -10,12 +12,21 @@ const navigationReady = ref(false)
 const startupError = ref(false)
 
 onMounted(() => {
-  router.isReady().then(() => { navigationReady.value = true }).catch(() => { startupError.value = true })
+  router.isReady().then(() => {
+    navigationReady.value = true
+    if (hasAuthToken()) syncWorkouts()
+  }).catch(() => { startupError.value = true })
 })
 
 function retryStartup() {
   window.location.reload()
 }
+
+function syncWhenOnline() {
+  if (hasAuthToken()) syncWorkouts()
+}
+onMounted(() => window.addEventListener('online', syncWhenOnline))
+onBeforeUnmount(() => window.removeEventListener('online', syncWhenOnline))
 
 const showShell = computed(() => !!route.meta?.requiresAuth)
 const isImmersive = computed(() => route.name === 'coach-flow-detail' && immersiveWorkout.value)

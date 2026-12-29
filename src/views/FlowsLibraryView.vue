@@ -8,9 +8,9 @@ import { flowDisplayMinutes } from '@/utils/flowCustomization.js'
 const DURATION_FILTERS = [
   { label: 'All', test: () => true },
   { label: '≤ 15 min', test: (m) => m <= 15 },
-  { label: '20 min', test: (m) => m > 15 && m <= 20 },
-  { label: '30 min', test: (m) => m > 20 && m <= 30 },
-  { label: '45 min', test: (m) => m > 30 },
+  { label: '15–25 min', test: (m) => m > 15 && m <= 25 },
+  { label: '25–40 min', test: (m) => m > 25 && m <= 40 },
+  { label: '40+ min', test: (m) => m > 40 },
 ]
 
 const { savedFlows, flowsLoading, errorMessage, fetchSavedFlows, deleteFlow } = useCoach()

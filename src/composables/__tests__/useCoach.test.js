@@ -72,3 +72,32 @@ test('saving customization updates the cache and preserves it on conflict', asyn
     globalThis.localStorage = originalStorage
   }
 })
+
+test('a routine written in chat is saved as it is and stays visible to the coach', async () => {
+  const originalFetch = globalThis.fetch
+  const originalStorage = globalThis.localStorage
+  globalThis.localStorage = { getItem: () => 'test-token' }
+  const reply = {
+    message: 'Here you go.', flow_name: 'Push', target_focus: 'Chest', estimated_total_minutes: 17, diagnostic_needed: false,
+    blocks: [{ block_name: 'Primary Skill / Strength', exercises: [{ name: 'Push-Up', sets: 3, reps_or_duration: '10 reps' }] }],
+  }
+  const requests = []
+  try {
+    globalThis.fetch = async (url, options) => {
+      requests.push([url, JSON.parse(options.body)])
+      return new Response(JSON.stringify(url === '/api/coach/chat' ? reply : { id: 30 }), { status: 200 })
+    }
+    const coach = useCoach()
+    coach.resetChat()
+    await coach.sendMessage('Build a push routine')
+    const suggested = coach.chatMessages.value.at(-1).suggested_flow
+    assert.equal(suggested.estimated_minutes, 17)
+    await coach.saveRoutine(suggested.routine)
+    assert.deepEqual(requests.at(-1), ['/api/coach/flows', { routine: reply }])
+    await coach.sendMessage('Make it easier')
+    assert.match(requests.at(-1)[1].history.at(-1).content, /^Here you go\.\n\(Attached routine "Push", 17 min: Push-Up 3 x 10 reps\)$/)
+  } finally {
+    globalThis.fetch = originalFetch
+    globalThis.localStorage = originalStorage
+  }
+})

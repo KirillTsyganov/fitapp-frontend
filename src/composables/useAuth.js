@@ -7,6 +7,12 @@ let authChecked = false
 let checkedToken = null
 let authVersion = 0
 let pendingCheck = null
+let onSessionExpired = () => {}
+
+// The router registers how to leave the page when the server stops accepting the token.
+export function setSessionExpiredHandler(handler) {
+  onSessionExpired = handler
+}
 
 function getToken() {
   return localStorage.getItem(TOKEN_KEY)
@@ -16,7 +22,7 @@ export function hasAuthToken() {
   return !!getToken()
 }
 
-export function authFetch(path, options = {}) {
+export async function authFetch(path, options = {}) {
   const token = getToken()
   const headers = new Headers(options.headers ?? {})
 
@@ -24,10 +30,16 @@ export function authFetch(path, options = {}) {
     headers.set('Authorization', `Bearer ${token}`)
   }
 
-  return fetch(`${API_URL}${path}`, {
+  const res = await fetch(`${API_URL}${path}`, {
     ...options,
     headers,
   })
+  // checkAuthStatus handles its own 401; a late response must not end a newer session.
+  if (res.status === 401 && token && path !== '/api/auth/me' && getToken() === token) {
+    clearSession()
+    onSessionExpired()
+  }
+  return res
 }
 
 export function setToken(token) {
@@ -37,6 +49,15 @@ export function setToken(token) {
   checkedToken = null
   pendingCheck = null
   user.value = null
+}
+
+function clearSession() {
+  authVersion++
+  user.value = null
+  authChecked = false
+  checkedToken = null
+  pendingCheck = null
+  localStorage.removeItem(TOKEN_KEY)
 }
 
 export async function checkAuthStatus() {
@@ -93,12 +114,7 @@ export async function checkAuthStatus() {
 
 export function useAuth() {
   function logout() {
-    authVersion++
-    user.value = null
-    authChecked = false
-    checkedToken = null
-    pendingCheck = null
-    localStorage.removeItem(TOKEN_KEY)
+    clearSession()
     window.location.href = '/login'
   }
 

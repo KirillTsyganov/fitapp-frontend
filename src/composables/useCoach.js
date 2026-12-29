@@ -37,11 +37,18 @@ async function postJson(path, payload) {
   })
 }
 
+// Lets the coach change a routine it wrote earlier; the chat text alone rarely lists every exercise.
+function routineSummary(routine) {
+  if (!routine?.blocks?.length) return ''
+  const exercises = routine.blocks.flatMap((block) => block.exercises.map((ex) => `${ex.name} ${ex.sets} x ${ex.reps_or_duration}`))
+  return `\n(Attached routine "${routine.flow_name}", ${routine.estimated_total_minutes} min: ${exercises.join('; ')})`
+}
+
 function recentHistory(messages) {
   return messages
     .filter((msg) => typeof msg.content === 'string' && msg.content.trim())
     .slice(-12)
-    .map((msg) => ({ role: msg.role === 'coach' ? 'assistant' : 'user', content: msg.content.slice(0, 2000) }))
+    .map((msg) => ({ role: msg.role === 'coach' ? 'assistant' : 'user', content: `${msg.role === 'coach' ? msg.content.slice(0, 1200) : msg.content}${routineSummary(msg.suggested_flow?.routine)}`.slice(0, 2000) }))
 }
 
 export function useCoach() {
@@ -75,6 +82,8 @@ export function useCoach() {
             ? {
                 focus: data.target_focus,
                 estimated_minutes: data.estimated_total_minutes || durationMinutes || 20,
+                // Present when the coach already wrote the full routine; it is then saved as it is.
+                routine: data.blocks?.length ? data : null,
               }
             : null,
       })
@@ -89,12 +98,21 @@ export function useCoach() {
 
   /** @param {CreateFlowPayload} payload */
   async function generateAndSaveFlow(payload) {
+    return createFlow('/api/coach/flow', { ...payload, history: recentHistory(chatMessages.value) }, 'Failed to generate flow.')
+  }
+
+  /** @param {import('@/types/coach').CoachWorkoutResponse} routine */
+  async function saveRoutine(routine) {
+    return createFlow('/api/coach/flows', { routine }, 'Could not save this routine.')
+  }
+
+  async function createFlow(path, payload, fallbackError) {
     isGeneratingFlow.value = true
     errorMessage.value = null
 
     try {
-      const res = await postJson('/api/coach/flow', { ...payload, history: recentHistory(chatMessages.value) })
-      if (!res.ok) throw new Error(await errorFrom(res, 'Failed to generate flow.'))
+      const res = await postJson(path, payload)
+      if (!res.ok) throw new Error(await errorFrom(res, fallbackError))
       /** @type {FlowRecord} */
       const flow = await res.json()
       flowsRevision++
@@ -102,7 +120,7 @@ export function useCoach() {
       activeFlow.value = flow
       return flow
     } catch (err) {
-      errorMessage.value = err.message || 'Failed to generate flow.'
+      errorMessage.value = err.message || fallbackError
       throw err
     } finally {
       isGeneratingFlow.value = false
@@ -189,6 +207,7 @@ export function useCoach() {
     errorMessage,
     sendMessage,
     generateAndSaveFlow,
+    saveRoutine,
     fetchSavedFlows,
     updateFlowCustomization,
     deleteFlow,

@@ -1,6 +1,6 @@
 <script setup>
-import { ref, computed, watch, onUnmounted } from 'vue'
-import { useRoute, useRouter, RouterLink } from 'vue-router'
+import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
+import { useRoute, useRouter, RouterLink, onBeforeRouteLeave, onBeforeRouteUpdate } from 'vue-router'
 import { useCoach } from '@/composables/useCoach.js'
 import { buildTimeline, formatClock, orderBlocks } from '@/utils/flowSteps.js'
 import { effectiveRoutine } from '@/utils/flowCustomization.js'
@@ -9,6 +9,8 @@ import StickmanPlayer from '@/components/StickmanPlayer.vue'
 import { getWorkoutPose } from '@/utils/poseLookup.js'
 import { immersiveWorkout } from '@/composables/useWorkoutPresentation.js'
 import { createWakeLock } from '@/utils/wakeLock.js'
+import { completedSets, isSetDone } from '@/utils/workoutResult.js'
+import { recordWorkout } from '@/composables/useWorkoutLog.js'
 
 const TICK_MS = 200
 const COUNTDOWN_SECONDS = 3
@@ -27,6 +29,7 @@ const isRunning = ref(false)
 const isPaused = ref(false)
 const isComplete = ref(false)
 const muted = ref(false)
+const saveState = ref('') // '' | 'saving' | 'saved' | 'pending' | 'failed'
 
 watch(isRunning, (running) => { immersiveWorkout.value = running }, { flush: 'sync' })
 
@@ -38,6 +41,9 @@ let timerId = null
 let startedAt = 0
 let pausedAt = 0
 let audioCtx = null
+// Skipping moves the clock forward, so skipped time is kept apart from time really spent.
+let skippedSeconds = 0
+let skippedSets = new Set()
 
 const flowId = computed(() => route.params.id)
 const routine = computed(() => effectiveRoutine(activeFlow.value))
@@ -81,7 +87,18 @@ watch(
   { immediate: true },
 )
 
+function beforeUnload(event) {
+  if (isRunning.value) {
+    event.preventDefault()
+    event.returnValue = ''
+  }
+}
+onMounted(() => window.addEventListener('beforeunload', beforeUnload))
+onBeforeRouteLeave(confirmStop)
+onBeforeRouteUpdate(confirmStop)
+
 onUnmounted(() => {
+  window.removeEventListener('beforeunload', beforeUnload)
   immersiveWorkout.value = false
   wakeLock.disable()
   clearTimer()
@@ -92,7 +109,7 @@ function unlockAudio() {
   const AudioCtx = window.AudioContext || window.webkitAudioContext
   if (!AudioCtx) return
   audioCtx ??= new AudioCtx()
-  audioCtx.resume?.()
+  audioCtx.resume?.()?.catch(() => {}) // rejects if the page is left first
 }
 
 function beep(frequency, ms = 110) {
@@ -143,6 +160,9 @@ function start() {
   isComplete.value = false
   isPaused.value = false
   isRunning.value = true
+  skippedSeconds = 0
+  skippedSets = new Set()
+  saveState.value = ''
   startedAt = Date.now()
   beep(880, 180)
   clearTimer()
@@ -164,7 +184,10 @@ function resume() {
 // Pulls the clock forward to the start of the next interval.
 function skip() {
   if (!step.value) return
-  startedAt -= (step.value.startAt + step.value.seconds - elapsed.value) * 1000
+  if (step.value.kind === 'work' && !isSetDone(step.value, elapsed.value)) skippedSets.add(index.value)
+  const remaining = step.value.startAt + step.value.seconds - elapsed.value
+  skippedSeconds += remaining
+  startedAt -= remaining * 1000
   onTick()
 }
 
@@ -174,6 +197,33 @@ function finish() {
   isRunning.value = false
   isComplete.value = true
   beep(880, 400)
+  save()
+}
+
+// Finished or stopped early, whatever was done counts towards the user's training history.
+async function save() {
+  const setsCompleted = completedSets(steps.value, elapsed.value, skippedSets)
+  if (!activeFlow.value || !Object.keys(setsCompleted).length) return
+  saveState.value = 'saving'
+  saveState.value = await recordWorkout({
+    flowId: activeFlow.value.id,
+    elapsedSeconds: elapsed.value - skippedSeconds,
+    setsCompleted,
+  }).catch(() => 'failed')
+}
+
+// Returns false to stay in the workout. The clock stops while the question is open.
+function confirmStop() {
+  if (!isRunning.value) return true
+  const wasPaused = isPaused.value
+  if (!wasPaused) pause()
+  if (!window.confirm('End this workout? The sets you have done will be saved.')) {
+    if (!wasPaused) resume()
+    return false
+  }
+  save()
+  stop()
+  return true
 }
 
 function stop() {
@@ -186,6 +236,7 @@ function stop() {
 }
 
 function exit() {
+  if (!confirmStop()) return
   stop()
   if (props.embedded) emit('exit')
   else router.push(`/flows/${flowId.value}`)
@@ -212,6 +263,7 @@ defineExpose({ start })
       </svg>
       <h2 class="complete-title">Workout complete</h2>
       <p class="state-msg">{{ activeFlow.name }} · {{ formatClock(totalSeconds) }}</p>
+      <p v-if="saveState" class="state-msg" role="status">{{ { saving: 'Saving to your training history…', saved: 'Saved to your training history.', pending: 'Saved on this device. It will sync when you are back online.', failed: 'This workout could not be saved.' }[saveState] }}</p>
       <div class="controls">
         <button class="btn-primary" @click="exit">Back to Flow</button>
         <button class="btn-ghost" @click="start">Run again</button>

@@ -3,7 +3,10 @@ import { ref, computed, watch, nextTick, onBeforeUnmount } from 'vue'
 import { useCoach } from '@/composables/useCoach.js'
 import FlowCardPreview from '@/components/FlowCardPreview.vue'
 
-const DURATION_CHIPS = [15, 20, 30, 45]
+// Shortcuts only; any length can be typed, and routines may run a little shorter or longer.
+const DURATION_CHIPS = [10, 20, 30, 45]
+const MIN_MINUTES = 5
+const MAX_MINUTES = 90
 const STRUCTURE_CHIPS = [
   { value: 'circuit', label: 'Circuit flow' },
   { value: 'linear', label: 'Linear blocks' },
@@ -21,12 +24,11 @@ const GENERATION_STEPS = [
   'Finalizing your flow...',
 ]
 
-const { chatMessages, isLoading, isGeneratingFlow, errorMessage, sendMessage, generateAndSaveFlow, resetChat } =
+const { chatMessages, isLoading, isGeneratingFlow, errorMessage, sendMessage, generateAndSaveFlow, saveRoutine, resetChat } =
   useCoach()
 
 const input = ref('')
 const feedEnd = ref(null)
-const selectedMinutes = ref(null)
 const selectedStructure = ref(null)
 const generatingId = ref(null)
 const stepIndex = ref(0)
@@ -40,7 +42,7 @@ const showChips = computed(() => {
   const msg = lastMessage.value
   if (!msg || msg.role !== 'coach' || isLoading.value || isGeneratingFlow.value) return false
   const text = `${msg.diagnostic_question ?? ''} ${msg.content}`
-  return !!msg.diagnostic_needed || /how much time|how many minutes|minutes do you have/i.test(text)
+  return !!msg.diagnostic_needed || /how much time|how long|how many minutes|minutes do you have/i.test(text)
 })
 
 const busy = computed(() => isLoading.value || isGeneratingFlow.value)
@@ -82,27 +84,27 @@ function toggleStructure(value) {
 }
 
 function pickDuration(minutes) {
-  selectedMinutes.value = minutes
-  send(`I have ${minutes} minutes.`, minutes)
+  send(`I have about ${minutes} minutes.`, minutes)
 }
 
 function onKeydown(e) {
   if (e.key === 'Enter' && !e.shiftKey) {
     e.preventDefault()
-    send(input.value, selectedMinutes.value)
+    send(input.value)
   }
 }
 
 async function generate(msg) {
   const suggested = msg.suggested_flow
-  const minutes = Math.min(45, Math.max(5, selectedMinutes.value ?? suggested.estimated_minutes))
   generatingId.value = msg.id
   try {
-    msg.created_flow = await generateAndSaveFlow({
-      target_focus: suggested.focus,
-      target_duration_minutes: minutes,
-      structure_preference: selectedStructure.value ?? undefined,
-    })
+    msg.created_flow = suggested.routine
+      ? await saveRoutine(suggested.routine)
+      : await generateAndSaveFlow({
+          target_focus: suggested.focus,
+          target_duration_minutes: Math.min(MAX_MINUTES, Math.max(MIN_MINUTES, suggested.estimated_minutes)),
+          structure_preference: selectedStructure.value ?? undefined,
+        })
   } catch {
     // errorMessage is already set by the composable
   } finally {
@@ -112,7 +114,6 @@ async function generate(msg) {
 
 function newChat() {
   resetChat()
-  selectedMinutes.value = null
   selectedStructure.value = null
 }
 </script>
@@ -154,12 +155,12 @@ function newChat() {
           </template>
           <template v-else>
             <div class="confirm-text">
-              Routine idea: {{ msg.suggested_flow.focus }} •
-              {{ selectedMinutes ?? msg.suggested_flow.estimated_minutes }} min
-              <template v-if="selectedStructure"> • {{ selectedStructure }}</template>
+              {{ msg.suggested_flow.routine ? 'Your routine' : 'Routine idea' }}: {{ msg.suggested_flow.focus }} •
+              about {{ msg.suggested_flow.estimated_minutes }} min
+              <template v-if="selectedStructure && !msg.suggested_flow.routine"> • {{ selectedStructure }}</template>
             </div>
             <button class="btn-primary" :disabled="busy" @click="generate(msg)">
-              Create this routine
+              {{ msg.suggested_flow.routine ? 'Save this routine' : 'Create this routine' }}
             </button>
           </template>
         </div>
@@ -183,7 +184,8 @@ function newChat() {
           </button>
         </div>
         <div class="chips" role="group" aria-label="Available time">
-          <button v-for="m in DURATION_CHIPS" :key="m" class="chip" @click="pickDuration(m)">{{ m }} min</button>
+          <button v-for="m in DURATION_CHIPS" :key="m" class="chip" @click="pickDuration(m)">About {{ m }} min</button>
+          <button class="chip" @click="send('You choose how long.')">You choose</button>
         </div>
       </div>
 
@@ -191,7 +193,7 @@ function newChat() {
       <div ref="feedEnd" />
     </div>
 
-    <form class="composer" @submit.prevent="send(input, selectedMinutes)">
+    <form class="composer" @submit.prevent="send(input)">
       <textarea
         v-model="input"
         rows="1"

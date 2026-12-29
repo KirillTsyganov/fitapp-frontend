@@ -12,6 +12,7 @@ const FALLBACK_REST_SECONDS = {
   yoga: 5,
   mobility: 5,
   calisthenics: 25,
+  cardio: 25,
   weights: 25,
 }
 const DEFAULT_REST_SECONDS = 15

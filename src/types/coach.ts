@@ -1,4 +1,9 @@
-export type Modality = 'weights' | 'calisthenics' | 'mobility' | 'yoga'
+export type Modality = 'weights' | 'calisthenics' | 'mobility' | 'yoga' | 'cardio'
+
+// Must match backend api/body_areas.py
+export type BodyArea =
+  | 'chest' | 'upper_back' | 'shoulders' | 'arms' | 'core' | 'lower_back'
+  | 'hips' | 'glutes' | 'quads' | 'hamstrings' | 'calves'
 
 export type BlockName =
   | 'Prep / Dynamic Flow'
@@ -10,6 +15,8 @@ export interface ExerciseItem {
   name: string
   modality: Modality
   target_pattern: string
+  primary_areas?: BodyArea[] | null
+  secondary_areas?: BodyArea[] | null
   animation_slug?: string | null
   sets: number
   reps_or_duration: string
@@ -55,7 +62,8 @@ export interface FlowRecord {
 
 export interface CreateFlowPayload {
   target_focus: string
-  target_duration_minutes: number
+  // A guide, not an exact length
+  target_duration_minutes?: number
   available_equipment?: string[]
   structure_preference?: Structure | null
   context_overrides?: Record<string, unknown>
@@ -64,6 +72,7 @@ export interface CreateFlowPayload {
 export interface SuggestedFlow {
   focus: string
   estimated_minutes: number
+  routine?: CoachWorkoutResponse | null
 }
 
 export interface ChatMessage {
