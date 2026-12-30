@@ -19,6 +19,7 @@ const route = useRoute()
 const router = useRouter()
 const input = ref('')
 const feedEnd = ref(null)
+const inputBox = ref(null)
 const showHistory = ref(false)
 const historyLoading = ref(false)
 const historyError = ref('')
@@ -73,6 +74,14 @@ watch(
   },
   { flush: 'post' },
 )
+
+// The box grows with the text; CSS sets the smallest and largest height.
+watch([input, inputBox], () => {
+  const box = inputBox.value
+  if (!box) return
+  box.style.height = 'auto'
+  box.style.height = `${box.scrollHeight + box.offsetHeight - box.clientHeight}px`
+}, { flush: 'post' })
 
 async function send(text) {
   const message = text.trim()
@@ -197,9 +206,11 @@ function dateLabel(value) {
 
       <form class="composer" @submit.prevent="send(input)">
         <textarea
+          ref="inputBox"
           v-model="input"
           rows="1"
-          placeholder="Describe how you feel or what you want to train..."
+          aria-label="Message to the coach"
+          placeholder="How do you feel, or what do you want to train?"
           maxlength="2000"
           @keydown="onKeydown"
         />
@@ -453,15 +464,20 @@ button:disabled {
 
 .composer textarea {
   flex: 1;
+  min-width: 0;
+  box-sizing: border-box;
   resize: none;
-  padding: 0.7rem 1rem;
+  padding: 0.85rem 1rem;
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 14px;
+  border-radius: 16px;
   font-family: inherit;
-  font-size: 0.93rem;
+  font-size: 1.05rem; /* below 16px, iOS zooms the page on focus */
+  line-height: 1.45;
   color: var(--text-primary);
-  max-height: 120px;
+  min-height: 6.5rem;
+  max-height: 35vh;
+  max-height: 35dvh;
 }
 
 .composer textarea:focus {
@@ -470,7 +486,9 @@ button:disabled {
 }
 
 .btn-send {
+  min-height: 3rem;
   padding: 0.7rem 1.2rem;
+  font-size: 1rem;
   background: var(--accent);
   color: white;
   border: none;
