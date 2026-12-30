@@ -16,7 +16,7 @@ const router = createRouter({
     },
     { path: '/', redirect: '/body' },
     {
-      path: '/coach',
+      path: '/coach/:chatId(\\d+)?',
       name: 'coach',
       component: () => import('@/views/CoachView.vue'),
       meta: { requiresAuth: true },

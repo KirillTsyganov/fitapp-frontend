@@ -13,7 +13,7 @@ test('deletion removes cached flow, keeps failures, and ignores stale list respo
     const coach = useCoach()
     await coach.fetchSavedFlows(true)
     await coach.getFlowById(7)
-    coach.chatMessages.value.push({ id: 1, role: 'coach', content: 'Done', created_flow: flow })
+    coach.chatMessages.value.push({ id: 1, role: 'assistant', content: 'Done', flow })
 
     globalThis.fetch = async () => new Response(JSON.stringify({ error: 'Network issue' }), { status: 500 })
     await assert.rejects(coach.deleteFlow(7), /Network issue/)
@@ -34,7 +34,7 @@ test('deletion removes cached flow, keeps failures, and ignores stale list respo
     await staleFetch
     assert.deepEqual(coach.savedFlows.value, [])
     assert.equal(coach.activeFlow.value, null)
-    assert.equal(coach.chatMessages.value[0].created_flow, null)
+    assert.equal(coach.chatMessages.value[0].flow, null)
   } finally {
     globalThis.fetch = originalFetch
     globalThis.localStorage = originalStorage
@@ -52,7 +52,7 @@ test('saving customization updates the cache and preserves it on conflict', asyn
     globalThis.fetch = async () => new Response(JSON.stringify([flow]), { status: 200 })
     await coach.fetchSavedFlows(true)
     await coach.getFlowById(8)
-    coach.chatMessages.value = [{ id: 2, role: 'coach', content: 'Done', created_flow: flow }]
+    coach.chatMessages.value = [{ id: 2, role: 'assistant', content: 'Done', flow }]
     globalThis.fetch = async (url, options) => {
       assert.equal(url, '/api/coach/flows/8/customization')
       assert.equal(options.method, 'PUT')
@@ -63,7 +63,7 @@ test('saving customization updates the cache and preserves it on conflict', asyn
     await coach.updateFlowCustomization(8, draft, 0)
     assert.equal(coach.activeFlow.value.customization_version, 1)
     assert.equal(coach.savedFlows.value[0].customization.edits['0:0'].sets, 3)
-    assert.equal(coach.chatMessages.value[0].created_flow.customization_version, 1)
+    assert.equal(coach.chatMessages.value[0].flow.customization_version, 1)
     globalThis.fetch = async () => new Response(JSON.stringify({ error: 'Flow changed elsewhere.' }), { status: 409 })
     await assert.rejects(coach.updateFlowCustomization(8, draft, 0), /changed elsewhere/)
     assert.equal(coach.activeFlow.value.customization_version, 1)
@@ -73,49 +73,77 @@ test('saving customization updates the cache and preserves it on conflict', asyn
   }
 })
 
-test('quick replies from the coach are kept with its message', async () => {
+async function withServer(handler, run) {
   const originalFetch = globalThis.fetch
   const originalStorage = globalThis.localStorage
   globalThis.localStorage = { getItem: () => 'test-token' }
-  const reply = { message: 'Cardio or yoga?', target_focus: 'Full body', quick_replies: ['More cardio', ' ', 'Gentle yoga'] }
+  globalThis.fetch = async (url, options = {}) => {
+    const [body, status = 200] = await handler(url, options)
+    return new Response(status === 204 ? null : JSON.stringify(body), { status })
+  }
   try {
-    globalThis.fetch = async () => new Response(JSON.stringify(reply), { status: 200 })
     const coach = useCoach()
-    coach.resetChat()
-    await coach.sendMessage('A light morning routine')
-    assert.deepEqual(coach.chatMessages.value.at(-1).quick_replies, ['More cardio', 'Gentle yoga'])
+    coach.newConversation()
+    await run(coach)
   } finally {
     globalThis.fetch = originalFetch
     globalThis.localStorage = originalStorage
   }
+}
+const chat = (id, title = 'Chat') => ({ id, title, updated_at: '2026-01-01T10:00:00Z' })
+
+test('a chat continues under its id and a created flow joins the saved flows', async () => {
+  const sent = []
+  const replies = [
+    { conversation: chat(5), message: { id: 2, role: 'assistant', content: '1. Squat. Okay?', flow: null } },
+    { conversation: chat(5, 'Legs'), message: { id: 4, role: 'assistant', content: 'Ready!', flow: { id: 30, name: 'Legs' } } },
+  ]
+  await withServer((url, options) => { sent.push(JSON.parse(options.body)); return [replies[sent.length - 1]] }, async (coach) => {
+    assert.equal(await coach.sendMessage('Legs'), true)
+    assert.equal(coach.conversationId.value, 5)
+    await coach.sendMessage('Yes')
+    assert.deepEqual(sent, [{ message: 'Legs' }, { message: 'Yes', conversation_id: 5 }])
+    assert.equal(coach.chatMessages.value.length, 4)
+    assert.equal(coach.savedFlows.value[0].id, 30)
+    assert.equal(coach.conversations.value.filter((c) => c.id === 5).length, 1)
+    assert.equal(coach.conversations.value[0].title, 'Legs')
+  })
 })
 
-test('a routine written in chat is saved as it is and stays visible to the coach', async () => {
-  const originalFetch = globalThis.fetch
-  const originalStorage = globalThis.localStorage
-  globalThis.localStorage = { getItem: () => 'test-token' }
-  const reply = {
-    message: 'Here you go.', flow_name: 'Push', target_focus: 'Chest', estimated_total_minutes: 17, diagnostic_needed: false,
-    blocks: [{ block_name: 'Primary Skill / Strength', exercises: [{ name: 'Push-Up', sets: 3, reps_or_duration: '10 reps' }] }],
-  }
-  const requests = []
-  try {
-    globalThis.fetch = async (url, options) => {
-      requests.push([url, JSON.parse(options.body)])
-      return new Response(JSON.stringify(url === '/api/coach/chat' ? reply : { id: 30 }), { status: 200 })
-    }
-    const coach = useCoach()
-    coach.resetChat()
-    await coach.sendMessage('Build a push routine')
-    const suggested = coach.chatMessages.value.at(-1).suggested_flow
-    assert.equal(suggested.estimated_minutes, 17)
-    assert.deepEqual(coach.chatMessages.value.at(-1).quick_replies, [])
-    await coach.saveRoutine(suggested.routine)
-    assert.deepEqual(requests.at(-1), ['/api/coach/flows', { routine: reply }])
-    await coach.sendMessage('Make it easier')
-    assert.match(requests.at(-1)[1].history.at(-1).content, /^Here you go\.\n\(Attached routine "Push", 17 min: Push-Up 3 x 10 reps\)$/)
-  } finally {
-    globalThis.fetch = originalFetch
-    globalThis.localStorage = originalStorage
-  }
+test('a failed message is taken back so it can be sent again', async () => {
+  await withServer(() => [{ error: 'Coach service is unavailable.' }, 502], async (coach) => {
+    assert.equal(await coach.sendMessage('Hi'), false)
+    assert.deepEqual(coach.chatMessages.value, [])
+    assert.match(coach.errorMessage.value, /unavailable/)
+    assert.equal(coach.isLoading.value, false)
+  })
+})
+
+test('a late reply does not appear in another chat', async () => {
+  let answer
+  const old = [{ id: 1, role: 'user', content: 'Old question', flow: null }]
+  await withServer((url) => url.endsWith('/chat') ? new Promise((resolve) => { answer = resolve }) : [{ ...chat(9), messages: old }], async (coach) => {
+    const sending = coach.sendMessage('New question')
+    await coach.openConversation(9)
+    assert.equal(coach.isLoading.value, false)
+    answer([{ conversation: chat(10), message: { id: 3, role: 'assistant', content: 'Late', flow: null } }])
+    await sending
+    assert.deepEqual(coach.chatMessages.value, old)
+    assert.equal(coach.conversationId.value, 9)
+    assert.equal(coach.conversations.value[0].id, 10)
+  })
+})
+
+test('deleting the open chat starts a new one, and a missing chat reports an error', async () => {
+  await withServer((url, options) => options.method === 'DELETE' ? [null, 204]
+    : url.endsWith('/9') ? [{ ...chat(9), messages: [] }] : [{ error: 'Chat not found' }, 404], async (coach) => {
+    coach.conversations.value = [chat(9), chat(8)]
+    await coach.openConversation(9)
+    await coach.deleteConversation(9)
+    assert.equal(coach.conversationId.value, null)
+    assert.deepEqual(coach.conversations.value.map((c) => c.id), [8])
+    assert.equal(await coach.openConversation(77), false)
+    assert.equal(coach.conversationId.value, null)
+    assert.equal(coach.errorMessage.value, 'Chat not found')
+  })
 })

@@ -42,7 +42,6 @@ export interface CoachWorkoutResponse {
   message: string
   diagnostic_needed: boolean
   diagnostic_question?: string | null
-  quick_replies?: string[] | null
   workout_summary?: string | null
   blocks?: WorkoutBlock[] | null
 }
@@ -61,28 +60,16 @@ export interface FlowRecord {
   created_at: string
 }
 
-export interface CreateFlowPayload {
-  target_focus: string
-  // A guide, not an exact length
-  target_duration_minutes?: number
-  structure_preference?: Structure | null
-}
-
-export interface SuggestedFlow {
-  focus: string
-  estimated_minutes: number
-  routine?: CoachWorkoutResponse | null
+export interface Conversation {
+  id: number
+  title: string
+  updated_at: string
 }
 
 export interface ChatMessage {
-  id: number
-  role: 'user' | 'coach'
+  id: number | string
+  role: 'user' | 'assistant'
   content: string
-  diagnostic_needed?: boolean
-  diagnostic_question?: string | null
-  // Tappable answers to the coach's question.
-  quick_replies?: string[]
-  suggested_flow?: SuggestedFlow | null
-  // Set after the suggested flow has been generated, so the card swaps for a link.
-  created_flow?: FlowRecord | null
+  // Created by the coach once the user agreed to the listed exercises
+  flow?: FlowRecord | null
 }

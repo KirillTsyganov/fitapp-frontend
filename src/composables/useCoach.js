@@ -3,22 +3,27 @@ import { authFetch } from './useAuth.js'
 
 /** @typedef {import('@/types/coach').FlowRecord} FlowRecord */
 /** @typedef {import('@/types/coach').ChatMessage} ChatMessage */
-/** @typedef {import('@/types/coach').CreateFlowPayload} CreateFlowPayload */
+/** @typedef {import('@/types/coach').Conversation} Conversation */
 
 // Module-level state: chat and flows persist across navigation.
 /** @type {import('vue').Ref<ChatMessage[]>} */
 const chatMessages = ref([])
+/** @type {import('vue').Ref<Conversation[]>} */
+const conversations = ref([])
+/** @type {import('vue').Ref<number | null>} */
+const conversationId = ref(null) // null: a new chat that is not stored yet
+const conversationLoading = ref(false)
 /** @type {import('vue').Ref<FlowRecord[]>} */
 const savedFlows = ref([])
 /** @type {import('vue').Ref<FlowRecord | null>} */
 const activeFlow = ref(null)
 const isLoading = ref(false)
-const isGeneratingFlow = ref(false)
 const flowsLoading = ref(false)
 const errorMessage = ref(null)
 let flowsLoaded = false
 let flowsRevision = 0
 let nextMessageId = 1
+let chatSession = 0 // changes when another chat is shown, so late replies do not end up in it
 
 async function errorFrom(res, fallback) {
   const body = await res.json().catch(() => null)
@@ -37,93 +42,106 @@ async function postJson(path, payload) {
   })
 }
 
-// Lets the coach change a routine it wrote earlier; the chat text alone rarely lists every exercise.
-function routineSummary(routine) {
-  if (!routine?.blocks?.length) return ''
-  const exercises = routine.blocks.flatMap((block) => block.exercises.map((ex) => `${ex.name} ${ex.sets} x ${ex.reps_or_duration}`))
-  return `\n(Attached routine "${routine.flow_name}", ${routine.estimated_total_minutes} min: ${exercises.join('; ')})`
-}
-
-function recentHistory(messages) {
-  return messages
-    .filter((msg) => typeof msg.content === 'string' && msg.content.trim())
-    .slice(-12)
-    .map((msg) => ({ role: msg.role === 'coach' ? 'assistant' : 'user', content: `${msg.role === 'coach' ? msg.content.slice(0, 1200) : msg.content}${routineSummary(msg.suggested_flow?.routine)}`.slice(0, 2000) }))
-}
-
 export function useCoach() {
-  async function sendMessage(
-    userMessage,
-    { durationMinutes = null, structurePreference = null } = {},
-  ) {
+  /** Returns false when the message was not sent, so the caller can offer it again. */
+  async function sendMessage(text) {
+    const session = chatSession
+    const pending = { id: `local-${nextMessageId++}`, role: 'user', content: text }
     isLoading.value = true
     errorMessage.value = null
-    const history = recentHistory(chatMessages.value)
-    chatMessages.value.push({ id: nextMessageId++, role: 'user', content: userMessage })
-
+    chatMessages.value.push(pending)
     try {
-      const payload = { message: userMessage, history }
-      if (durationMinutes) payload.target_duration_minutes = durationMinutes
-      if (structurePreference) payload.structure_preference = structurePreference
-
+      const payload = { message: text }
+      if (conversationId.value) payload.conversation_id = conversationId.value
       const res = await postJson('/api/coach/chat', payload)
-      if (!res.ok) throw new Error(await errorFrom(res, 'Coach communication failed.'))
-      const data = await res.json()
-
-      chatMessages.value.push({
-        id: nextMessageId++,
-        role: 'coach',
-        content: data.message,
-        diagnostic_needed: data.diagnostic_needed,
-        diagnostic_question: data.diagnostic_question,
-        quick_replies: (data.quick_replies ?? []).filter((reply) => reply.trim()).slice(0, 4),
-        suggested_flow:
-          !data.diagnostic_needed && data.target_focus
-            ? {
-                focus: data.target_focus,
-                estimated_minutes: data.estimated_total_minutes || durationMinutes || 20,
-                // Present when the coach already wrote the full routine; it is then saved as it is.
-                routine: data.blocks?.length ? data : null,
-              }
-            : null,
-      })
-      return data
+      if (!res.ok) throw new Error(await errorFrom(res, 'The coach could not answer. Please try again.'))
+      const { conversation, message } = await res.json()
+      conversations.value = [conversation, ...conversations.value.filter((c) => c.id !== conversation.id)]
+      if (message.flow) addFlow(message.flow)
+      if (session === chatSession) {
+        conversationId.value = conversation.id
+        chatMessages.value.push(message)
+      } else if (conversationId.value === conversation.id) {
+        // The user left this chat and came back while the coach was answering.
+        await openConversation(conversation.id)
+      }
+      return true
     } catch (err) {
-      errorMessage.value = err.message || 'Coach communication failed.'
-      throw err
+      if (session !== chatSession) return true // nothing to restore in the chat shown now
+      chatMessages.value = chatMessages.value.filter((m) => m.id !== pending.id)
+      errorMessage.value = err.message || 'The coach could not answer. Please try again.'
+      return false
     } finally {
-      isLoading.value = false
+      if (session === chatSession) isLoading.value = false
     }
   }
 
-  /** @param {CreateFlowPayload} payload */
-  async function generateAndSaveFlow(payload) {
-    return createFlow('/api/coach/flow', { ...payload, history: recentHistory(chatMessages.value) }, 'Failed to generate flow.')
+  function showChat(id) {
+    chatSession++
+    conversationId.value = id
+    chatMessages.value = []
+    isLoading.value = false
+    conversationLoading.value = false
+    errorMessage.value = null
+  }
+
+  function newConversation() {
+    showChat(null)
+  }
+
+  /** Returns false when the chat could not be loaded. */
+  async function openConversation(id) {
+    showChat(id)
+    const session = chatSession
+    conversationLoading.value = true
+    try {
+      const res = await authFetch(`/api/coach/conversations/${id}`)
+      if (!res.ok) throw new Error(await errorFrom(res, 'Could not open this chat.'))
+      const { messages } = await res.json()
+      if (session === chatSession) chatMessages.value = messages
+      return true
+    } catch (err) {
+      if (session !== chatSession) return true
+      showChat(null)
+      errorMessage.value = err.message || 'Could not open this chat.'
+      return false
+    } finally {
+      if (session === chatSession) conversationLoading.value = false
+    }
+  }
+
+  async function fetchConversations() {
+    const res = await authFetch('/api/coach/conversations')
+    if (!res.ok) throw new Error(await errorFrom(res, 'Could not load your chats.'))
+    conversations.value = await res.json()
+  }
+
+  async function deleteConversation(id) {
+    const res = await authFetch(`/api/coach/conversations/${id}`, { method: 'DELETE' })
+    if (!res.ok && res.status !== 404) throw new Error(await errorFrom(res, 'Could not delete this chat.'))
+    conversations.value = conversations.value.filter((c) => c.id !== id)
+    if (conversationId.value === id) newConversation()
+  }
+
+  function addFlow(flow) {
+    flowsRevision++
+    savedFlows.value = [flow, ...savedFlows.value.filter((f) => f.id !== flow.id)]
+    activeFlow.value = flow
   }
 
   /** @param {import('@/types/coach').CoachWorkoutResponse} routine */
   async function saveRoutine(routine) {
-    return createFlow('/api/coach/flows', { routine }, 'Could not save this routine.')
-  }
-
-  async function createFlow(path, payload, fallbackError) {
-    isGeneratingFlow.value = true
     errorMessage.value = null
-
     try {
-      const res = await postJson(path, payload)
-      if (!res.ok) throw new Error(await errorFrom(res, fallbackError))
+      const res = await postJson('/api/coach/flows', { routine })
+      if (!res.ok) throw new Error(await errorFrom(res, 'Could not save this routine.'))
       /** @type {FlowRecord} */
       const flow = await res.json()
-      flowsRevision++
-      savedFlows.value = [flow, ...savedFlows.value.filter((f) => f.id !== flow.id)]
-      activeFlow.value = flow
+      addFlow(flow)
       return flow
     } catch (err) {
-      errorMessage.value = err.message || fallbackError
+      errorMessage.value = err.message || 'Could not save this routine.'
       throw err
-    } finally {
-      isGeneratingFlow.value = false
     }
   }
 
@@ -162,7 +180,7 @@ export function useCoach() {
     savedFlows.value = savedFlows.value.map((item) => item.id === flow.id ? flow : item)
     if (activeFlow.value?.id === flow.id) activeFlow.value = flow
     for (const message of chatMessages.value) {
-      if (message.created_flow?.id === flow.id) message.created_flow = flow
+      if (message.flow?.id === flow.id) message.flow = flow
     }
     return flow
   }
@@ -176,7 +194,7 @@ export function useCoach() {
     savedFlows.value = savedFlows.value.filter((flow) => flow.id !== numericId)
     if (activeFlow.value?.id === numericId) activeFlow.value = null
     for (const message of chatMessages.value) {
-      if (message.created_flow?.id === numericId) message.created_flow = null
+      if (message.flow?.id === numericId) message.flow = null
     }
   }
 
@@ -192,26 +210,25 @@ export function useCoach() {
     return activeFlow.value
   }
 
-  function resetChat() {
-    chatMessages.value = []
-    errorMessage.value = null
-  }
-
   return {
     chatMessages,
+    conversations,
+    conversationId,
+    conversationLoading,
     savedFlows,
     activeFlow,
     isLoading,
-    isGeneratingFlow,
     flowsLoading,
     errorMessage,
     sendMessage,
-    generateAndSaveFlow,
+    newConversation,
+    openConversation,
+    fetchConversations,
+    deleteConversation,
     saveRoutine,
     fetchSavedFlows,
     updateFlowCustomization,
     deleteFlow,
     getFlowById,
-    resetChat,
   }
 }
